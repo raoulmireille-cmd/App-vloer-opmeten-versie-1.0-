@@ -18,7 +18,8 @@ html[data-breedte="smal"] .app { max-width: 480px; }
 @media (min-width: 1100px) {
   html[data-breedte="auto"][data-paneel="agenda"] .app,
   html[data-breedte="auto"][data-paneel="adressen"] .app,
-  html[data-breedte="auto"][data-paneel="overzicht"] .app { max-width: 1600px; padding-left: 24px; padding-right: 24px; }
+  html[data-breedte="auto"][data-paneel="overzicht"] .app,
+  html[data-breedte="auto"][data-paneel="winkel"] .app { max-width: 1600px; padding-left: 24px; padding-right: 24px; }
 }
 h1 { font-size: 18px; font-weight: 600; margin-bottom: 16px; }
 .app-versie-label { font-size: 11px; font-weight: 500; opacity: .55; margin-left: 6px; letter-spacing: .02em; vertical-align: middle; }
@@ -336,6 +337,41 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
 .pm-cijfer .w{ font-size:18px; font-weight:700; margin-top:2px; }
 [data-theme="dark"] .pm-cijfer{ background:#1B2A28; }
 .afspraak-heledag-aan .afspraak-tijdveld{ display:none; }
+.winkel-kop{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.winkel-titel{ font-size:20px; font-weight:700; }
+.winkel-subtitel{ font-size:13px; color:#888; margin-top:2px; }
+.winkel-grid{ display:grid; grid-template-columns:1fr; gap:0 14px; align-items:start; }
+@media (min-width: 900px){ .winkel-grid{ grid-template-columns:repeat(3, minmax(0,1fr)); } }
+.winkel-acties{ position:sticky; bottom:0; display:flex; gap:8px; align-items:center; padding:12px 0 16px; background:var(--paper); box-shadow:0 -10px 14px -6px var(--paper); z-index:5; }
+.winkel-acties .btn{ flex:0 0 auto; }
+@media (max-width: 600px){ .winkel-acties .wk-lang{ display:none; } .winkel-acties .wk-annuleer{ display:none; } }
+.wk-chips{ display:flex; flex-wrap:wrap; gap:6px; }
+.wk-chip{ border:1px solid #d9d9d9; background:#fff; border-radius:999px; padding:8px 13px; font-size:14px; cursor:pointer; font-family:inherit; color:inherit; min-height:38px; }
+.wk-chip.aan{ background:var(--accent); border-color:var(--accent); color:#fff; }
+.wk-chip.plus{ border-style:dashed; color:var(--accent-dark); }
+.wk-ruimte{ display:flex; gap:8px; align-items:center; margin-top:8px; }
+.wk-ruimte input[type=text]{ flex:1; min-width:0; }
+.wk-ruimte input.wk-m2{ flex:0 0 76px; width:76px; text-align:right; }
+.wk-ruimte .m2{ font-size:13px; color:#888; }
+.wk-totaal{ margin-top:10px; font-size:14px; text-align:right; }
+.wk-zoek-resultaten{ position:absolute; left:0; right:0; top:100%; z-index:20; background:#fff; border:1px solid #ddd; border-radius:10px; box-shadow:0 6px 20px rgba(0,0,0,.12); max-height:260px; overflow:auto; }
+.wk-zoek-resultaten div{ padding:9px 12px; cursor:pointer; font-size:14px; border-bottom:1px solid #f2f2f2; }
+.wk-zoek-resultaten div:hover{ background:#f6f6f6; }
+.wk-zoek-resultaten small{ color:#888; }
+.wk-gekoppeld{ font-size:13px; background:var(--accent-tint); color:var(--accent-dark); border-radius:8px; padding:8px 10px; margin:-4px 0 10px; }
+.klus-stappen{ display:flex; gap:4px; margin:4px 0 10px; }
+.klus-stap{ flex:1; text-align:center; font-size:12px; font-weight:600; padding:8px 4px; border-radius:8px; background:#f1f1f1; color:#888; cursor:pointer; border:none; font-family:inherit; }
+.klus-stap.gedaan{ background:var(--accent-tint); color:var(--accent-dark); }
+.klus-stap.huidig{ background:var(--accent); color:#fff; }
+.klus-status-label{ display:inline-block; font-size:10.5px; font-weight:700; border-radius:6px; padding:1px 6px; margin-left:6px; vertical-align:middle; background:#EEF3F2; color:var(--accent-dark); }
+.wk-info-rij{ font-size:13px; padding:3px 0; }
+.wk-info-rij b{ display:inline-block; min-width:110px; color:#888; font-weight:500; }
+[data-theme="dark"] .wk-chip{ background:#1B2129; border-color:#2B333D; }
+[data-theme="dark"] .wk-chip.aan{ background:var(--accent); color:#fff; }
+[data-theme="dark"] .wk-zoek-resultaten{ background:#1B2129; border-color:#2B333D; }
+[data-theme="dark"] .wk-zoek-resultaten div{ border-color:#2B333D; }
+[data-theme="dark"] .klus-stap{ background:#1B2129; }
+[data-theme="dark"] .klus-status-label{ background:#1B2A28; }
 .agenda-zoek{ position:relative; margin:0 0 12px; }
 .agenda-zoek input{ width:100%; height:38px; padding:0 36px 0 34px; border:1px solid #e0e0e0; border-radius:10px; font-size:14px; background:#fafafa; box-sizing:border-box; -webkit-appearance:none; }
 .agenda-zoek input:focus{ outline:none; border-color:var(--accent); background:#fff; }
@@ -539,12 +575,19 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
     <div style="font-size:13px;color:#888;margin-bottom:4px;" id="vandaag-datum"></div>
     <div id="vandaag-afspraken"></div>
     <div id="vandaag-taken"></div>
+    <div id="vandaag-winkel"></div>
   </div>
   <div class="start-wrap">
-    <button type="button" class="start-tegel start-tegel-groot" onclick="nieuweOpmeting()">
-      <svg class="start-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"/><path d="M12 10v6M9 13h6"/></svg>
-      <span>Nieuwe opmeting</span>
-    </button>
+    <div class="start-rij-boven">
+      <button type="button" class="start-tegel start-tegel-groot" onclick="openWinkelbezoek()">
+        <svg class="start-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M5 13v8h14v-8"/><path d="M10 21v-5h4v5"/></svg>
+        <span>Winkelbezoek</span>
+      </button>
+      <button type="button" class="start-tegel start-tegel-groot" onclick="nieuweOpmeting()">
+        <svg class="start-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"/><path d="M12 10v6M9 13h6"/></svg>
+        <span>Nieuwe opmeting</span>
+      </button>
+    </div>
     <div class="start-rij-boven">
       <button type="button" class="start-tegel" onclick="switchTab('adressen')">
         <svg class="start-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c2.6.4 4.5 2.6 4.5 5.3"/></svg>
@@ -569,6 +612,122 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
   </div>
 </div>
 
+<!-- WINKELBEZOEK (gesprek aan de toonbank) -->
+<div class="panel" id="panel-winkel">
+  <div class="winkel-kop">
+    <div>
+      <div class="winkel-titel" id="wk-titel">Winkelbezoek</div>
+      <div class="winkel-subtitel" id="wk-subtitel">Noteer de wensen van de klant. Alles komt in het klantdossier.</div>
+    </div>
+    <button type="button" class="btn" onclick="sluitWinkelbezoek()">✕ Sluiten</button>
+  </div>
+  <div class="winkel-grid">
+    <!-- Kolom 1: klant -->
+    <div class="card">
+      <p class="section-title">Klant</p>
+      <div class="field" style="position:relative;" id="wk-zoek-veld">
+        <label>Bestaande klant? (optioneel)</label>
+        <input type="text" id="wk-zoek" placeholder="Zoek op naam of plaats…" oninput="wkZoekKlant()" autocomplete="off" />
+        <div id="wk-zoek-resultaten" class="wk-zoek-resultaten" style="display:none;"></div>
+      </div>
+      <div id="wk-gekoppeld" class="wk-gekoppeld" style="display:none;"></div>
+      <div class="grid2">
+        <div class="field"><label>Voornaam</label><input type="text" id="wk-voornaam" /></div>
+        <div class="field"><label>Achternaam</label><input type="text" id="wk-achternaam" /></div>
+      </div>
+      <div class="field"><label>Telefoon</label><input type="tel" id="wk-tel" placeholder="06-12345678" /></div>
+      <div class="field"><label>E-mail</label><input type="email" id="wk-email" placeholder="naam@voorbeeld.nl" /></div>
+      <div class="grid2">
+        <div class="field"><label>Straat</label><input type="text" id="wk-straat" /></div>
+        <div class="field"><label>Nr.</label><input type="text" id="wk-huisnr" /></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Postcode</label><input type="text" id="wk-postcode" /></div>
+        <div class="field"><label>Plaats</label><input type="text" id="wk-plaats" /></div>
+      </div>
+      <p class="section-title" style="margin-top:6px;">Volgende stap</p>
+      <div class="wk-chips" id="wk-stap" data-enkel="1">
+        <button type="button" class="wk-chip" data-w="Offerte maken">Offerte maken</button>
+        <button type="button" class="wk-chip" data-w="Inmeten plannen">Inmeten plannen</button>
+        <button type="button" class="wk-chip" data-w="Info mailen">Info mailen</button>
+        <button type="button" class="wk-chip" data-w="Klant denkt na">Klant denkt na</button>
+      </div>
+    </div>
+    <!-- Kolom 2: ruimtes en situatie -->
+    <div class="card">
+      <p class="section-title">Ruimtes &amp; geschatte m²</p>
+      <div class="wk-chips" id="wk-ruimte-knoppen">
+        <button type="button" class="wk-chip plus" onclick="wkRuimteToevoegen('Woonkamer')">+ Woonkamer</button>
+        <button type="button" class="wk-chip plus" onclick="wkRuimteToevoegen('Keuken')">+ Keuken</button>
+        <button type="button" class="wk-chip plus" onclick="wkRuimteToevoegen('Hal')">+ Hal</button>
+        <button type="button" class="wk-chip plus" onclick="wkRuimteToevoegen('Slaapkamer')">+ Slaapkamer</button>
+        <button type="button" class="wk-chip plus" onclick="wkRuimteToevoegen('Overloop')">+ Overloop</button>
+        <button type="button" class="wk-chip plus" onclick="wkRuimteToevoegen('Trap')">+ Trap</button>
+        <button type="button" class="wk-chip plus" onclick="wkRuimteToevoegen('Studeerkamer')">+ Studeerkamer</button>
+        <button type="button" class="wk-chip plus" onclick="wkRuimteToevoegen('')">+ Andere ruimte</button>
+      </div>
+      <div id="wk-ruimtes"></div>
+      <div class="wk-totaal">Totaal geschat: <b id="wk-totaal">0 m²</b></div>
+      <p class="section-title" style="margin-top:14px;">Praktisch</p>
+      <div class="wk-chips" id="wk-praktisch">
+        <button type="button" class="wk-chip" data-w="Vloerverwarming">Vloerverwarming</button>
+        <button type="button" class="wk-chip" data-w="Huisdieren">Huisdieren</button>
+        <button type="button" class="wk-chip" data-w="Kinderen">Kinderen</button>
+        <button type="button" class="wk-chip" data-w="Bewoond tijdens werk">Bewoond tijdens werk</button>
+        <button type="button" class="wk-chip" data-w="Oude vloer eruit">Oude vloer eruit</button>
+      </div>
+      <div class="field" style="margin-top:10px;"><label>Ondergrond</label>
+        <select id="wk-ondergrond"><option value="">— Onbekend —</option><option>Beton / zandcement</option><option>Anhydriet</option><option>Hout / plaatmateriaal</option><option>Tegels</option><option>Bestaande parketvloer</option><option>Laminaat / pvc (eruit)</option></select>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Klaar wanneer?</label>
+          <select id="wk-planning" onchange="document.getElementById('wk-datum-veld').style.display = this.value === 'Vóór datum' ? 'block' : 'none'"><option value="">— Geen voorkeur —</option><option>Zo snel mogelijk</option><option>Binnen 1 maand</option><option>Binnen 1–3 maanden</option><option>Later dan 3 maanden</option><option>Vóór datum</option></select>
+        </div>
+        <div class="field"><label>Budget (indicatie)</label><input type="text" id="wk-budget" placeholder="bijv. € 4.000" /></div>
+      </div>
+      <div class="field" id="wk-datum-veld" style="display:none;"><label>Klaar vóór</label><input type="date" id="wk-klaar-datum" /></div>
+    </div>
+    <!-- Kolom 3: vloer en notities -->
+    <div class="card">
+      <p class="section-title">Vloer</p>
+      <div class="wk-chips" id="wk-type" data-enkel="1">
+        <button type="button" class="wk-chip" data-w="Lamelparket">Lamelparket</button>
+        <button type="button" class="wk-chip" data-w="Duoplank">Duoplank</button>
+        <button type="button" class="wk-chip" data-w="Vloerdelen">Vloerdelen</button>
+        <button type="button" class="wk-chip" data-w="Tapis">Tapis</button>
+        <button type="button" class="wk-chip" data-w="Bourgogne">Bourgogne</button>
+        <button type="button" class="wk-chip" data-w="Laminaat">Laminaat</button>
+        <button type="button" class="wk-chip" data-w="PVC">PVC</button>
+        <button type="button" class="wk-chip" data-w="Weet nog niet">Weet nog niet</button>
+      </div>
+      <div class="field" style="margin-top:10px;"><label>Houtsoort</label><input type="text" id="wk-houtsoort" placeholder="bijv. Eiken" /></div>
+      <p class="section-title">Patroon</p>
+      <div class="wk-chips" id="wk-patroon">
+        <button type="button" class="wk-chip" data-w="Stroken">Stroken</button>
+        <button type="button" class="wk-chip" data-w="Visgraat">Visgraat</button>
+        <button type="button" class="wk-chip" data-w="Hongaars punt">Hongaars punt</button>
+        <button type="button" class="wk-chip" data-w="Weens punt">Weens punt</button>
+      </div>
+      <p class="section-title" style="margin-top:12px;">Afwerking</p>
+      <div class="wk-chips" id="wk-afwerking">
+        <button type="button" class="wk-chip" data-w="Olie">Olie</button>
+        <button type="button" class="wk-chip" data-w="Hardwax">Hardwax</button>
+        <button type="button" class="wk-chip" data-w="Lak">Lak</button>
+        <button type="button" class="wk-chip" data-w="Woca">Woca</button>
+        <button type="button" class="wk-chip" data-w="Monocoat">Monocoat</button>
+      </div>
+      <div class="field" style="margin-top:10px;"><label>Monster / kleur</label><input type="text" id="wk-monster" placeholder="bijv. Cinzento, licht gerookt" /></div>
+      <div class="field"><label>Notities</label><textarea id="wk-notities" rows="5" placeholder="Alles wat verder besproken is…"></textarea></div>
+    </div>
+  </div>
+  <div class="winkel-acties">
+    <button type="button" class="btn" onclick="kopieerVoorMoneybird()">📋&nbsp;<span class="wk-lang">Kopieer voor&nbsp;</span>Moneybird</button>
+    <span style="flex:1;"></span>
+    <button type="button" class="btn wk-annuleer" onclick="sluitWinkelbezoek()">Annuleren</button>
+    <button type="button" class="btn btn-primary" id="wk-opslaan" onclick="opslaanWinkelbezoek()">Opslaan</button>
+  </div>
+</div>
+
 <!-- OVERZICHT -->
 <div class="panel" id="panel-overzicht">
   <div class="dash-grid">
@@ -585,6 +744,10 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
   <div class="card">
     <div class="ov-kop"><p class="section-title">Taken</p><button type="button" class="ov-link" onclick="switchTab('taken')">Alle taken →</button></div>
     <div id="ov-taken"></div>
+  </div>
+  <div class="card">
+    <p class="section-title">Uit de winkel — nog inmeten</p>
+    <div id="ov-winkel"></div>
   </div>
   <div class="card">
     <p class="section-title">Openstaand bij Parketmeester</p>
@@ -725,6 +888,12 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
       <option>Schoonmaken en oliën</option>
       <option>Parketmeester</option>
       <option value="__geen">Geen type ingevuld</option>
+      <optgroup label="Status">
+        <option value="__st_winkel">Status: winkelbezoek</option>
+        <option value="__st_offerte">Status: offerte</option>
+        <option value="__st_ingemeten">Status: ingemeten</option>
+        <option value="__st_opdracht">Status: opdracht</option>
+      </optgroup>
     </select></div>
     <button class="btn sort-btn active" id="sort-btn-naam" onclick="setSortering('naam')">Naam<span class="sort-arrow" id="sort-arrow-naam">↑</span></button>
     <button class="btn sort-btn" id="sort-btn-datum" onclick="setSortering('datum')">Datum<span class="sort-arrow" id="sort-arrow-datum"></span></button>
@@ -735,6 +904,11 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
 <!-- KLANTGEGEVENS -->
 <div class="panel" id="panel-naw">
   <div id="banner-naw" style="display:none;" class="banner"></div>
+  <div class="card" id="klus-card" style="display:none;">
+    <div class="ov-kop"><p class="section-title">Status van de klus</p><button type="button" class="ov-link" id="klus-winkel-knop" onclick="openWinkelbezoek(huidigId)">Winkelbezoek bewerken →</button></div>
+    <div class="klus-stappen" id="klus-stappen"></div>
+    <div id="klus-winkel-info"></div>
+  </div>
   <div class="card"><p class="section-title">Datum bezoek</p>
     <div class="grid2">
       <div class="field"><label>Datum bezoek</label><input type="date" id="naw-datum" /></div>
@@ -1079,6 +1253,7 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
       <div class="totaal-waarde" id="v-totaal">0,00 m2</div>
       <div style="font-size:13px;color:#E24B4A;margin-top:2px;">Aftrek: <span id="v-aftrek">0,00 m2</span></div>
       <div style="font-size:13px;color:#B5651D;margin-top:2px;font-weight:600;">Netto: <span id="v-netto">0,00 m2</span></div>
+      <div id="v-vergelijk" style="font-size:12px;margin-top:4px;"></div>
     </div>
     <div style="text-align:right;">
       <div class="afval-row"><label>Afval %</label><input type="number" id="v-afval" value="10" min="0" max="50" style="width:60px;" oninput="renderVloer()" /></div>
@@ -1858,11 +2033,11 @@ const VELD_GROEPEN = {
   checklist_legger_ingedeeld:'Vloerenlegger ingedeeld', checklist_legger_naam:'Vloerenlegger ingedeeld', checklist_legger_datum:'Vloerenlegger ingedeeld', checklist_legger_dagen:'Vloerenlegger ingedeeld',
   checklist_bezorgschema:'Bezorgschema', checklist_bezorgschema_datum:'Bezorgschema',
   checklist_offerte:'Offerte', checklist_offerte_pdf:'Offerte',
-  hout_nodig:'Type opdracht', extra_materiaal:'Extra materiaal', contactpersonen:'Contactpersonen',
+  hout_nodig:'Type opdracht', extra_materiaal:'Extra materiaal', contactpersonen:'Contactpersonen', winkelbezoek:'Winkelbezoek', klus_status:'Status',
   schade_dossiernummer:'Schade', schade_status:'Schade', schade_cuf:'Schade'
 };
 const VELD_GROEPEN_VOLGORDE = [
-  'Bezoekdatum','Naam bezoeker','Naam','Telefoonnummer','E-mailadres','Adres','Type woning','Contactpersonen','Type opdracht','Schade','Extra materiaal','Notities',
+  'Bezoekdatum','Naam bezoeker','Naam','Telefoonnummer','E-mailadres','Adres','Type woning','Status','Winkelbezoek','Contactpersonen','Type opdracht','Schade','Extra materiaal','Notities',
   'Type vloer','Houtsoort','Sortering','Leverancier','Legwijze','Patroon','Afmeting','Bijzonderheden vloer','Bewerkingen','Afwerking',
   'Constructievloer','Vloerverwarming','Ondervloer','Luchtvochtigheid','Vochtmetingen','Krastest','Vlakte van de vloer',
   'Schoon opgeleverd','Scheuren','Opstartprotocol','Opmerkingen controle','Foto\'s',
@@ -3145,7 +3320,7 @@ sbFetch = async function(method, path, body) {
 };
 
 // --- Versienummer van de app. Bij elke nieuwe versie hier ophogen. ---
-const APP_VERSIE = '138';
+const APP_VERSIE = '139';
 const APP_VERSIE_DATUM = '28 november 2026';
 function toonAppVersie() {
   document.querySelectorAll('.app-versie').forEach(el => { el.textContent = APP_VERSIE; });
@@ -3186,6 +3361,330 @@ switchTab = function(name) {
   _switchTabZonderBreedte(name);
 };
 if (document.readyState !== 'loading') toonSchermbreedteKeuze(); else document.addEventListener('DOMContentLoaded', toonSchermbreedteKeuze);
+
+// ======================= WINKELBEZOEK =======================
+// Gesprek aan de toonbank → klantdossier met status 'winkel'. Opgeslagen in klanten.winkelbezoek (JSON) en klanten.klus_status.
+const KLUS_STAPPEN = [ ['winkel','Winkel'], ['offerte','Offerte'], ['ingemeten','Ingemeten'], ['opdracht','Opdracht'] ];
+let wkKlantId = null;        // gekoppelde (bestaande) klant
+let wkRuimtes = [];          // [{id, naam, m2}]
+let wkGewijzigd = false;
+let klusStatus = '';         // status van de klant die open staat in het dossier
+let klusWinkel = null;       // winkelbezoek-gegevens van de klant die open staat
+
+function wkChipsInit() {
+  document.querySelectorAll('#panel-winkel .wk-chips').forEach(groep => {
+    if (groep.id === 'wk-ruimte-knoppen') return;
+    groep.querySelectorAll('.wk-chip[data-w]').forEach(knop => {
+      knop.onclick = () => {
+        const aan = !knop.classList.contains('aan');
+        if (groep.dataset.enkel) groep.querySelectorAll('.wk-chip').forEach(k => k.classList.remove('aan'));
+        knop.classList.toggle('aan', aan);
+        wkGewijzigd = true;
+      };
+    });
+  });
+  document.querySelectorAll('#panel-winkel input, #panel-winkel select, #panel-winkel textarea').forEach(el => {
+    if (el.id !== 'wk-zoek') el.addEventListener('input', () => { wkGewijzigd = true; });
+  });
+}
+function wkChipWaarden(id) { return Array.from(document.querySelectorAll('#'+id+' .wk-chip.aan')).map(k => k.dataset.w); }
+function wkZetChips(id, waarden) {
+  const lijst = Array.isArray(waarden) ? waarden : (waarden ? [waarden] : []);
+  document.querySelectorAll('#'+id+' .wk-chip[data-w]').forEach(k => k.classList.toggle('aan', lijst.includes(k.dataset.w)));
+}
+function wkRuimteToevoegen(naam) {
+  wkRuimtes.push({ id: Date.now() + Math.random(), naam: naam || '', m2: '' });
+  wkGewijzigd = true;
+  renderWkRuimtes();
+  const velden = document.querySelectorAll('#wk-ruimtes .wk-ruimte');
+  const laatste = velden[velden.length-1];
+  if (laatste) (naam ? laatste.querySelector('input.wk-m2') : laatste.querySelector('input[type=text]')).focus();
+}
+function wkRuimteWijzig(id, veld, waarde) {
+  const r = wkRuimtes.find(x => x.id === id); if (!r) return;
+  r[veld] = waarde; wkGewijzigd = true; wkToonTotaal();
+}
+function wkRuimteWeg(id) { wkRuimtes = wkRuimtes.filter(x => x.id !== id); wkGewijzigd = true; renderWkRuimtes(); }
+function wkGetal(v) { const n = parseFloat(String(v||'').replace(',', '.')); return isNaN(n) ? 0 : n; }
+function wkTotaal(ruimtes) { return (ruimtes||[]).reduce((t, r) => t + wkGetal(r.m2), 0); }
+function wkToonTotaal() { document.getElementById('wk-totaal').textContent = fmt(wkTotaal(wkRuimtes)).replace(/,00$/, '') + ' m²'; }
+function renderWkRuimtes() {
+  document.getElementById('wk-ruimtes').innerHTML = wkRuimtes.map(r =>
+    '<div class="wk-ruimte"><input type="text" value="'+escapeHtml(r.naam)+'" placeholder="Ruimte" oninput="wkRuimteWijzig('+r.id+',\'naam\',this.value)" />'
+    + '<input type="text" class="wk-m2" inputmode="decimal" value="'+escapeHtml(String(r.m2))+'" placeholder="m²" oninput="wkRuimteWijzig('+r.id+',\'m2\',this.value)" /><span class="m2">m²</span>'
+    + '<button type="button" class="del-btn" onclick="wkRuimteWeg('+r.id+')">X</button></div>').join('');
+  wkToonTotaal();
+}
+function wkZoekKlant() {
+  const q = gv('wk-zoek').trim().toLowerCase();
+  const box = document.getElementById('wk-zoek-resultaten');
+  if (q.length < 2) { box.style.display = 'none'; return; }
+  const treffers = (klantenData||[]).filter(k => [k.voornaam, k.achternaam, k.plaats, k.straat, k.telefoon, k.email].filter(Boolean).join(' ').toLowerCase().includes(q)).slice(0, 8);
+  box.innerHTML = treffers.length ? treffers.map(k => '<div onclick="wkKoppelKlant(\''+k.id+'\')"><b>'+escapeHtml(((k.voornaam||'')+' '+(k.achternaam||'')).trim()||'(geen naam)')+'</b><br><small>'+escapeHtml([k.straat, k.huisnummer, k.plaats].filter(Boolean).join(' '))+'</small></div>').join('')
+    : '<div style="cursor:default;color:#888;">Geen klant gevonden — vul hieronder een nieuwe klant in.</div>';
+  box.style.display = 'block';
+}
+function wkKoppelKlant(id) {
+  const k = (klantenData||[]).find(x => String(x.id) === String(id)); if (!k) return;
+  wkKlantId = k.id;
+  sv('wk-voornaam', k.voornaam||''); sv('wk-achternaam', k.achternaam||''); sv('wk-tel', k.telefoon||''); sv('wk-email', k.email||'');
+  sv('wk-straat', k.straat||''); sv('wk-huisnr', k.huisnummer||''); sv('wk-postcode', k.postcode||''); sv('wk-plaats', k.plaats||'');
+  sv('wk-zoek', ''); document.getElementById('wk-zoek-resultaten').style.display = 'none';
+  document.getElementById('wk-zoek-veld').style.display = 'none';
+  const g = document.getElementById('wk-gekoppeld');
+  g.innerHTML = '✓ Gekoppeld aan bestaande klant <b>'+escapeHtml(((k.voornaam||'')+' '+(k.achternaam||'')).trim())+'</b> · <a href="#" onclick="event.preventDefault();wkOntkoppel()">ontkoppelen</a>';
+  g.style.display = 'block';
+  if (k.winkelbezoek) { try { wkVulFormulier(JSON.parse(k.winkelbezoek)); } catch(e) {} }
+  wkGewijzigd = true;
+}
+function wkOntkoppel() {
+  wkKlantId = null;
+  document.getElementById('wk-gekoppeld').style.display = 'none';
+  document.getElementById('wk-zoek-veld').style.display = '';
+}
+function wkLeegFormulier() {
+  ['wk-voornaam','wk-achternaam','wk-tel','wk-email','wk-straat','wk-huisnr','wk-postcode','wk-plaats','wk-houtsoort','wk-monster','wk-notities','wk-budget','wk-klaar-datum','wk-zoek'].forEach(id => sv(id, ''));
+  sv('wk-ondergrond', ''); sv('wk-planning', ''); document.getElementById('wk-datum-veld').style.display = 'none';
+  ['wk-stap','wk-praktisch','wk-type','wk-patroon','wk-afwerking'].forEach(id => wkZetChips(id, []));
+  wkRuimtes = []; renderWkRuimtes();
+  wkOntkoppel();
+  document.getElementById('wk-zoek-resultaten').style.display = 'none';
+}
+function wkVulFormulier(w) {
+  if (!w) return;
+  wkZetChips('wk-stap', w.volgende_stap); wkZetChips('wk-praktisch', w.praktisch); wkZetChips('wk-type', w.type); wkZetChips('wk-patroon', w.patroon); wkZetChips('wk-afwerking', w.afwerking);
+  sv('wk-ondergrond', w.ondergrond||''); sv('wk-planning', w.planning||''); sv('wk-klaar-datum', w.klaar_datum||''); sv('wk-budget', w.budget||'');
+  document.getElementById('wk-datum-veld').style.display = w.planning === 'Vóór datum' ? 'block' : 'none';
+  sv('wk-houtsoort', w.houtsoort||''); sv('wk-monster', w.monster||''); sv('wk-notities', w.notities||'');
+  wkRuimtes = (w.ruimtes||[]).map((r, i) => ({ id: Date.now() + i, naam: r.naam||'', m2: r.m2 ?? '' }));
+  renderWkRuimtes();
+}
+function wkVerzamel() {
+  return {
+    datum: (klusWinkelBewerkDatum || vandaagStr()),
+    door: (typeof huidigeGebruikerData !== 'undefined' && huidigeGebruikerData && huidigeGebruikerData.naam) || '',
+    volgende_stap: wkChipWaarden('wk-stap')[0] || '',
+    ruimtes: wkRuimtes.filter(r => r.naam || r.m2).map(r => ({ naam: r.naam || 'Ruimte', m2: wkGetal(r.m2) || null })),
+    geschat_m2: Math.round(wkTotaal(wkRuimtes) * 10) / 10,
+    praktisch: wkChipWaarden('wk-praktisch'),
+    ondergrond: gv('wk-ondergrond'), planning: gv('wk-planning'), klaar_datum: gv('wk-planning') === 'Vóór datum' ? gv('wk-klaar-datum') : '',
+    budget: gv('wk-budget'),
+    type: wkChipWaarden('wk-type')[0] || '', houtsoort: gv('wk-houtsoort'), patroon: wkChipWaarden('wk-patroon'), afwerking: wkChipWaarden('wk-afwerking'),
+    monster: gv('wk-monster'), notities: gv('wk-notities')
+  };
+}
+let klusWinkelBewerkDatum = '';
+async function openWinkelbezoek(klantId) {
+  if (typeof flushPendingAutosave === 'function') await flushPendingAutosave();
+  wkLeegFormulier();
+  klusWinkelBewerkDatum = '';
+  document.getElementById('wk-titel').textContent = klantId ? 'Winkelbezoek bewerken' : 'Winkelbezoek';
+  if (klantId) {
+    try {
+      const rij = (await sbFetch('GET', 'klanten?id=eq.'+encodeURIComponent(klantId)+'&select=*'))[0];
+      if (rij) {
+        if (!(klantenData||[]).some(k => String(k.id) === String(rij.id))) klantenData = (klantenData||[]).concat([rij]);
+        wkKoppelKlant(rij.id);
+        sv('wk-voornaam', rij.voornaam||''); sv('wk-achternaam', rij.achternaam||''); sv('wk-tel', rij.telefoon||''); sv('wk-email', rij.email||'');
+        sv('wk-straat', rij.straat||''); sv('wk-huisnr', rij.huisnummer||''); sv('wk-postcode', rij.postcode||''); sv('wk-plaats', rij.plaats||'');
+        if (rij.winkelbezoek) { try { const w = JSON.parse(rij.winkelbezoek); wkVulFormulier(w); klusWinkelBewerkDatum = w.datum || ''; } catch(e) {} }
+      }
+    } catch(e) { toast('Klant ophalen mislukt: '+e.message, 4000); }
+  }
+  wkGewijzigd = false;
+  switchTab('winkel');
+  window.scrollTo({ top: 0 });
+  if (!klantId) setTimeout(() => document.getElementById('wk-zoek').focus(), 50);
+}
+async function sluitWinkelbezoek() {
+  if (wkGewijzigd && !(await bevestig('Het winkelbezoek is nog niet opgeslagen. Toch sluiten?'))) return;
+  wkGewijzigd = false;
+  switchTab('start');
+}
+async function opslaanWinkelbezoek() {
+  const contact = { voornaam: gv('wk-voornaam').trim(), achternaam: gv('wk-achternaam').trim(), telefoon: gv('wk-tel').trim(), email: gv('wk-email').trim().toLowerCase(),
+    straat: gv('wk-straat').trim(), huisnummer: gv('wk-huisnr').trim(), postcode: gv('wk-postcode').trim(), plaats: gv('wk-plaats').trim() };
+  if (!contact.voornaam && !contact.achternaam && !contact.telefoon && !contact.email) { toast('Vul minstens een naam, telefoonnummer of e-mailadres in', 3000); return; }
+  if (contact.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email)) { toast('Dit e-mailadres lijkt niet te kloppen', 3000); return; }
+  const winkel = wkVerzamel();
+  const knop = document.getElementById('wk-opslaan'); knop.disabled = true;
+  try {
+    let id = wkKlantId;
+    if (id) {
+      // Bestaande klant: alleen ingevulde contactvelden bijwerken, status niet terugzetten
+      const bestaand = (klantenData||[]).find(k => String(k.id) === String(id)) || {};
+      const data = { winkelbezoek: JSON.stringify(winkel) };
+      Object.keys(contact).forEach(k => { if (contact[k]) data[k] = contact[k]; });
+      if (!bestaand.klus_status) data.klus_status = 'winkel';
+      await sbFetch('PATCH', 'klanten?id=eq.'+encodeURIComponent(id), data);
+    } else {
+      const data = { ...contact, winkelbezoek: JSON.stringify(winkel), klus_status: 'winkel' };
+      const res = await sbFetch('POST', 'klanten', data);
+      id = res && res[0] ? res[0].id : null;
+    }
+    wkGewijzigd = false;
+    toast('Winkelbezoek opgeslagen');
+    try { await laadKlanten(); } catch(e) {}
+    if (huidigId && id && String(huidigId) === String(id)) { await laadKlant(id); switchTab('naw'); }
+    else switchTab('start');
+  } catch(e) {
+    toast('Opslaan mislukt: '+e.message, 5000);
+  } finally { knop.disabled = false; }
+}
+function winkelbezoekTekst(contact, w) {
+  const regels = [];
+  const naam = [contact.voornaam, contact.achternaam].filter(Boolean).join(' ');
+  regels.push('KLANT');
+  if (naam) regels.push(naam);
+  const adres1 = [contact.straat, contact.huisnummer].filter(Boolean).join(' '), adres2 = [contact.postcode, contact.plaats].filter(Boolean).join(' ');
+  if (adres1) regels.push(adres1); if (adres2) regels.push(adres2);
+  if (contact.telefoon) regels.push('Tel: '+contact.telefoon);
+  if (contact.email) regels.push('E-mail: '+contact.email);
+  regels.push('', 'OFFERTE-INDICATIE');
+  const vloer = [w.type, w.houtsoort, (w.patroon||[]).join('/'), (w.afwerking||[]).length ? 'afwerking '+w.afwerking.join('/') : '', w.monster ? 'monster/kleur: '+w.monster : ''].filter(Boolean).join(', ');
+  if (vloer) regels.push('Vloer: '+vloer);
+  (w.ruimtes||[]).forEach(r => regels.push('- '+r.naam+(r.m2 ? ': ca. '+String(r.m2).replace('.', ',')+' m²' : '')));
+  if (w.geschat_m2) regels.push('Totaal geschat: ca. '+String(w.geschat_m2).replace('.', ',')+' m²');
+  const extra = [(w.praktisch||[]).join(', '), w.ondergrond ? 'ondergrond: '+w.ondergrond : '', w.planning ? 'klaar: '+w.planning+(w.klaar_datum ? ' '+w.klaar_datum : '') : '', w.budget ? 'budget: '+w.budget : ''].filter(Boolean).join(' · ');
+  if (extra) regels.push('', extra);
+  if (w.notities) regels.push('', 'Notities: '+w.notities);
+  return regels.join('\n');
+}
+async function kopieerVoorMoneybird() {
+  const contact = { voornaam: gv('wk-voornaam'), achternaam: gv('wk-achternaam'), telefoon: gv('wk-tel'), email: gv('wk-email'), straat: gv('wk-straat'), huisnummer: gv('wk-huisnr'), postcode: gv('wk-postcode'), plaats: gv('wk-plaats') };
+  const tekst = winkelbezoekTekst(contact, wkVerzamel());
+  try { await navigator.clipboard.writeText(tekst); toast('Gekopieerd — plak het in Moneybird'); }
+  catch(e) {
+    const t = document.createElement('textarea'); t.value = tekst; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); toast('Gekopieerd — plak het in Moneybird'); } catch(e2) { toast('Kopiëren lukt niet in deze browser', 3000); }
+    t.remove();
+  }
+}
+
+// ---------- In het klantdossier ----------
+function klusStatusLabel(st) {
+  const s = KLUS_STAPPEN.find(x => x[0] === st);
+  return s ? '<span class="klus-status-label">'+s[1]+'</span>' : '';
+}
+function gemetenM2() {
+  const totaal = (vloeren||[]).reduce((t,k) => t + k.opp, 0), af = (aftrekken||[]).reduce((t,k) => t + k.opp, 0);
+  return Math.max(0, totaal - af);
+}
+function vergelijkTekst() {
+  const geschat = klusWinkel && klusWinkel.geschat_m2 ? Number(klusWinkel.geschat_m2) : 0;
+  const gemeten = gemetenM2();
+  if (!geschat || !gemeten) return '';
+  const verschil = Math.round((gemeten - geschat) * 10) / 10;
+  if (Math.abs(verschil) < 0.05) return '<span style="color:#1D9E75;">✓ Gelijk aan de schatting uit de winkel ('+fmt(geschat)+' m²)</span>';
+  const kleur = Math.abs(verschil) / geschat > 0.05 ? '#E24B4A' : '#B5651D';
+  return '<span style="color:'+kleur+';font-weight:600;">'+(verschil > 0 ? '+' : '−')+fmt(Math.abs(verschil))+' m² '+(verschil > 0 ? 'meer' : 'minder')+' dan geschat in de winkel ('+fmt(geschat)+' m²)</span>';
+}
+function zetKlusStatus(st) {
+  klusStatus = (klusStatus === st && st === 'winkel') ? '' : st;
+  renderKlusKaart();
+  if (heeftOpnameInhoud()) planAutosave();
+}
+function renderKlusKaart() {
+  const kaart = document.getElementById('klus-card');
+  if (!kaart) return;
+  const tonen = !!(huidigId || klusStatus || klusWinkel);
+  kaart.style.display = tonen ? 'block' : 'none';
+  const idx = KLUS_STAPPEN.findIndex(x => x[0] === klusStatus);
+  document.getElementById('klus-stappen').innerHTML = KLUS_STAPPEN.map((st, i) =>
+    '<button type="button" class="klus-stap'+(i < idx ? ' gedaan' : i === idx ? ' huidig' : '')+'" onclick="zetKlusStatus(\''+st[0]+'\')">'+(i < idx ? '✓ ' : '')+st[1]+'</button>').join('');
+  document.getElementById('klus-winkel-knop').textContent = klusWinkel ? 'Winkelbezoek bewerken →' : '+ Winkelbezoek toevoegen';
+  document.getElementById('klus-winkel-knop').style.display = huidigId ? '' : 'none';
+  const info = document.getElementById('klus-winkel-info');
+  if (!klusWinkel) { info.innerHTML = ''; return; }
+  const w = klusWinkel;
+  const rij = (l, v) => v ? '<div class="wk-info-rij"><b>'+l+'</b>'+escapeHtml(v)+'</div>' : '';
+  const ruimtes = (w.ruimtes||[]).map(r => r.naam + (r.m2 ? ' ' + String(r.m2).replace('.', ',') + ' m²' : '')).join(', ');
+  const d = agendaParse(w.datum);
+  info.innerHTML = '<div style="font-size:12px;color:#888;margin-bottom:4px;">In de winkel besproken'+(d ? ' op '+d.toLocaleDateString('nl-NL', { day:'numeric', month:'long' }) : '')+(w.door ? ' door '+escapeHtml(w.door) : '')+'</div>'
+    + rij('Volgende stap', w.volgende_stap)
+    + rij('Vloer', [w.type, w.houtsoort, (w.patroon||[]).join('/')].filter(Boolean).join(', '))
+    + rij('Afwerking', [(w.afwerking||[]).join('/'), w.monster].filter(Boolean).join(' · '))
+    + rij('Ruimtes', ruimtes + (w.geschat_m2 ? ' — totaal ca. '+String(w.geschat_m2).replace('.', ',')+' m²' : ''))
+    + rij('Praktisch', [(w.praktisch||[]).join(', '), w.ondergrond ? 'ondergrond: '+w.ondergrond : ''].filter(Boolean).join(' · '))
+    + rij('Planning', [w.planning, w.klaar_datum, w.budget ? 'budget '+w.budget : ''].filter(Boolean).join(' · '))
+    + rij('Notities', w.notities)
+    + (vergelijkTekst() ? '<div class="wk-info-rij" style="margin-top:6px;"><b>Gemeten</b>'+fmt(gemetenM2())+' m² · '+vergelijkTekst()+'</div>' : '');
+}
+// Vloer-tab: vergelijking tonen
+const _renderVloerZonderVergelijk = renderVloer;
+renderVloer = function() {
+  _renderVloerZonderVergelijk.apply(this, arguments);
+  const el = document.getElementById('v-vergelijk');
+  if (el) el.innerHTML = vergelijkTekst();
+};
+// Opslaan / laden / leegmaken
+const _bouwOpslaanDataZonderKlus = bouwOpslaanData;
+bouwOpslaanData = function() {
+  const d = _bouwOpslaanDataZonderKlus();
+  // Zodra er echt is ingemeten, gaat de status vanzelf van winkel/offerte naar 'ingemeten'
+  if ((klusStatus === 'winkel' || klusStatus === 'offerte') && (vloeren||[]).length) { klusStatus = 'ingemeten'; setTimeout(renderKlusKaart, 0); }
+  d.klus_status = klusStatus || null;
+  return d;
+};
+const _resetFormulierZonderKlus = resetFormulier;
+resetFormulier = function() {
+  _resetFormulierZonderKlus();
+  klusStatus = ''; klusWinkel = null;
+  renderKlusKaart();
+  const el = document.getElementById('v-vergelijk'); if (el) el.innerHTML = '';
+};
+const _laadKlantZonderKlus = laadKlant;
+laadKlant = async function(id) {
+  await _laadKlantZonderKlus(id);
+  const k = vorigeKlantStand;
+  if (!k || String(k.id) !== String(id)) return;
+  klusStatus = k.klus_status || '';
+  try { klusWinkel = k.winkelbezoek ? JSON.parse(k.winkelbezoek) : null; } catch(e) { klusWinkel = null; }
+  renderKlusKaart();
+  const el = document.getElementById('v-vergelijk'); if (el) el.innerHTML = vergelijkTekst();
+};
+// Vandaag en Overzicht
+const _renderVandaagZonderWinkel = renderVandaagOverzicht;
+renderVandaagOverzicht = function() {
+  _renderVandaagZonderWinkel.apply(this, arguments);
+  const el = document.getElementById('vandaag-winkel'); if (!el) return;
+  const open = (klantenData||[]).filter(k => k.klus_status === 'winkel' || k.klus_status === 'offerte');
+  el.innerHTML = open.length ? '<div class="vandaag-kop">Uit de winkel</div><div class="data-rij" style="cursor:pointer;" onclick="switchTab(\'overzicht\')"><span style="flex:1;">🏬 '+open.length+(open.length === 1 ? ' klant' : ' klanten')+' nog in te meten</span><span style="color:var(--accent);font-weight:600;font-size:13px;">Bekijk →</span></div>' : '';
+};
+const _renderOverzichtZonderWinkel = renderOverzicht;
+renderOverzicht = function() {
+  _renderOverzichtZonderWinkel.apply(this, arguments);
+  const el = document.getElementById('ov-winkel'); if (!el) return;
+  const open = (klantenData||[]).filter(k => (k.klus_status === 'winkel' || k.klus_status === 'offerte') && k.checklist_niet_doorgegaan !== 'ja');
+  el.innerHTML = open.length ? open.map(k => {
+    let w = null; try { w = k.winkelbezoek ? JSON.parse(k.winkelbezoek) : null; } catch(e) {}
+    const naam = ((k.voornaam||'')+' '+(k.achternaam||'')).trim() || '(geen naam)';
+    const sub = [w && w.volgende_stap, w && w.geschat_m2 ? 'ca. '+String(w.geschat_m2).replace('.', ',')+' m²' : '', k.plaats, w && w.planning].filter(Boolean).join(' · ');
+    return '<div class="data-rij" style="cursor:pointer;flex-direction:column;align-items:flex-start;gap:2px;" onclick="laadKlant(\''+k.id+'\')"><div class="naam" style="white-space:normal;width:100%;">'+escapeHtml(naam)+klusStatusLabel(k.klus_status)+'</div>'
+      + (sub ? '<div class="maat" style="text-align:left;min-width:0;width:100%;color:#888;">'+escapeHtml(sub)+'</div>' : '') + '</div>';
+  }).join('') : '<div class="ov-leeg">Geen klanten uit de winkel die nog ingemeten moeten worden.</div>';
+};
+// Vangnet: werkt ook zolang de kolommen nog niet in Supabase bestaan
+const KLUS_KOLOMMEN = ['klus_status', 'winkelbezoek'];
+let klusKolommenOntbreken = false;
+const _sbFetchZonderKlusVangnet = sbFetch;
+sbFetch = async function(method, path, body) {
+  if (klusKolommenOntbreken) {
+    KLUS_KOLOMMEN.forEach(c => { path = path.replace(','+c, ''); });
+    if (body && typeof body === 'object' && !Array.isArray(body)) { body = { ...body }; KLUS_KOLOMMEN.forEach(c => delete body[c]); }
+  }
+  try {
+    return await _sbFetchZonderKlusVangnet(method, path, body);
+  } catch(e) {
+    if (!klusKolommenOntbreken && KLUS_KOLOMMEN.some(c => String(e.message).includes(c))) {
+      klusKolommenOntbreken = true;
+      toast('Let op: de kolommen voor winkelbezoek/status ontbreken nog in Supabase — voer winkelbezoek.sql uit.', 7000);
+      return sbFetch(method, path, body);
+    }
+    throw e;
+  }
+};
+if (document.readyState !== 'loading') wkChipsInit(); else document.addEventListener('DOMContentLoaded', wkChipsInit);
 
 // --- Gebruikersinstellingen: profiel + voorkeuren per persoon, opgeslagen in Supabase (tabel 'gebruikers') ---
 let huidigeGebruikerData = null;
@@ -4618,7 +5117,7 @@ async function laadKlanten() {
   const lijst = document.getElementById('klanten-lijst');
   lijst.innerHTML = '<div class="loading">Bezig met laden...</div>';
   try {
-    const data = await sbFetch('GET', 'klanten?order=achternaam.asc,voornaam.asc&select=id,voornaam,achternaam,telefoon,email,straat,huisnummer,postcode,plaats,created_at,updated_at,laatste_wijziging,checklist_niet_doorgegaan,tijd_bezoek,eindtijd_bezoek,bezoeker,'+Object.values(CHECKLIST_DB_COLS).join(',')+','+AGENDA_DATUM_VELDEN.join(',')+(AGENDA_NAAM_VELDEN.length ? ','+AGENDA_NAAM_VELDEN.join(',') : '')+',opdracht,schade_dossiernummer,schade_status,contactpersonen');
+    const data = await sbFetch('GET', 'klanten?order=achternaam.asc,voornaam.asc&select=id,voornaam,achternaam,telefoon,email,straat,huisnummer,postcode,plaats,created_at,updated_at,laatste_wijziging,checklist_niet_doorgegaan,tijd_bezoek,eindtijd_bezoek,bezoeker,'+Object.values(CHECKLIST_DB_COLS).join(',')+','+AGENDA_DATUM_VELDEN.join(',')+(AGENDA_NAAM_VELDEN.length ? ','+AGENDA_NAAM_VELDEN.join(',') : '')+',opdracht,schade_dossiernummer,schade_status,contactpersonen,klus_status,winkelbezoek');
     klantenData = data;
     filterKlanten();
     renderDashboard(data);
@@ -4634,7 +5133,7 @@ async function laadKlanten() {
 function filterKlanten() {
   const q = gv('klanten-zoek').toLowerCase();
   const type = gv('klanten-type');
-  const opType = !type ? klantenData : klantenData.filter(k => type === '__geen' ? !k.opdracht : k.opdracht === type);
+  const opType = !type ? klantenData : klantenData.filter(k => type.startsWith('__st_') ? (k.klus_status || '') === type.slice(5) : type === '__geen' ? !k.opdracht : k.opdracht === type);
   const gefilterd = !q ? opType : opType.filter(k => {
     const naam = ((k.voornaam||'')+' '+(k.achternaam||'')).toLowerCase();
     const adres = [k.straat, k.huisnummer, k.postcode, k.plaats].filter(Boolean).join(' ').toLowerCase();
@@ -4695,7 +5194,7 @@ function renderKlantenLijst(data, q) {
     const adres = [k.straat, k.huisnummer, k.postcode, k.plaats].filter(Boolean).join(' ');
     const datum = k.created_at ? new Date(k.created_at).toLocaleDateString('nl-NL') : '';
     const routeBtn = adres ? '<button class="btn" style="height:30px;padding:0 10px;font-size:14px;" title="Route in Google Maps" onclick="event.stopPropagation();openRouteVoorKlant(\''+k.id+'\')">📍</button>' : '';
-    return '<div class="klant-kaart" onclick="laadKlant(\''+k.id+'\')"><div style="flex:1;min-width:0;"><div class="klant-naam">'+naam+(k.schade_dossiernummer ? '<span class="schade-badge">Parketmeester '+escapeHtml(k.schade_dossiernummer)+(k.schade_status ? ' · '+escapeHtml(k.schade_status) : '')+'</span>' : '')+'</div><div class="klant-adres">'+(adres||'(geen adres)')+(k.opdracht && !k.schade_dossiernummer ? ' · <span style="color:var(--accent-dark);font-weight:600;">'+escapeHtml(k.opdracht)+'</span>' : '')+'</div></div><div style="display:flex;align-items:center;gap:10px;"><span class="klant-datum">'+datum+'</span>'+routeBtn+'<button class="btn btn-danger" style="height:30px;padding:0 10px;font-size:12px;" onclick="event.stopPropagation();verwijderKlant(\''+k.id+'\')">Verwijder</button></div></div>';
+    return '<div class="klant-kaart" onclick="laadKlant(\''+k.id+'\')"><div style="flex:1;min-width:0;"><div class="klant-naam">'+naam+klusStatusLabel(k.klus_status)+(k.schade_dossiernummer ? '<span class="schade-badge">Parketmeester '+escapeHtml(k.schade_dossiernummer)+(k.schade_status ? ' · '+escapeHtml(k.schade_status) : '')+'</span>' : '')+'</div><div class="klant-adres">'+(adres||'(geen adres)')+(k.opdracht && !k.schade_dossiernummer ? ' · <span style="color:var(--accent-dark);font-weight:600;">'+escapeHtml(k.opdracht)+'</span>' : '')+'</div></div><div style="display:flex;align-items:center;gap:10px;"><span class="klant-datum">'+datum+'</span>'+routeBtn+'<button class="btn btn-danger" style="height:30px;padding:0 10px;font-size:12px;" onclick="event.stopPropagation();verwijderKlant(\''+k.id+'\')">Verwijder</button></div></div>';
   }).join('');
 }
 
