@@ -631,6 +631,7 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
         <div id="wk-zoek-resultaten" class="wk-zoek-resultaten" style="display:none;"></div>
       </div>
       <div id="wk-gekoppeld" class="wk-gekoppeld" style="display:none;"></div>
+      <div id="wk-mb-status" class="wk-gekoppeld" style="display:none;"></div>
       <div class="grid2">
         <div class="field"><label>Voornaam</label><input type="text" id="wk-voornaam" /></div>
         <div class="field"><label>Achternaam</label><input type="text" id="wk-achternaam" /></div>
@@ -721,7 +722,8 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
     </div>
   </div>
   <div class="winkel-acties">
-    <button type="button" class="btn" onclick="kopieerVoorMoneybird()">📋&nbsp;<span class="wk-lang">Kopieer voor&nbsp;</span>Moneybird</button>
+    <button type="button" class="btn" id="wk-mb-knop" onclick="zetKlantInMoneybird()">➜&nbsp;<span class="wk-lang">Zet klant in&nbsp;</span>Moneybird</button>
+    <button type="button" class="btn" onclick="kopieerVoorMoneybird()" title="Kopieer klant + offerte-indicatie als tekst">📋<span class="wk-lang">&nbsp;Kopieer tekst</span></button>
     <span style="flex:1;"></span>
     <button type="button" class="btn wk-annuleer" onclick="sluitWinkelbezoek()">Annuleren</button>
     <button type="button" class="btn btn-primary" id="wk-opslaan" onclick="opslaanWinkelbezoek()">Opslaan</button>
@@ -3320,7 +3322,7 @@ sbFetch = async function(method, path, body) {
 };
 
 // --- Versienummer van de app. Bij elke nieuwe versie hier ophogen. ---
-const APP_VERSIE = '139';
+const APP_VERSIE = '140';
 const APP_VERSIE_DATUM = '28 november 2026';
 function toonAppVersie() {
   document.querySelectorAll('.app-versie').forEach(el => { el.textContent = APP_VERSIE; });
@@ -3560,6 +3562,73 @@ async function kopieerVoorMoneybird() {
     t.remove();
   }
 }
+
+// --- Winkelbezoek: klant (NAW) als contact in Moneybird zetten via de server-functie 'moneybird-contact' ---
+let wkMoneybird = null;   // { id, naam, url }
+function toonWkMoneybird() {
+  const el = document.getElementById('wk-mb-status');
+  if (!el) return;
+  if (!wkMoneybird) { el.style.display = 'none'; return; }
+  el.innerHTML = '✓ Staat in Moneybird als <b>' + escapeHtml(wkMoneybird.naam || '') + '</b> · <a href="' + escapeHtml(wkMoneybird.url || '#') + '" target="_blank" rel="noopener">openen</a>';
+  el.style.display = 'block';
+}
+async function moneybirdContactAanroep(body) {
+  const res = await fetch(SB_URL + '/functions/v1/moneybird-contact', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'apikey': SB_KEY, 'Authorization': 'Bearer ' + await zorgVoorGeldigeSessie() },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 404) throw new Error('de functie moneybird-contact staat nog niet in Supabase');
+  if (!res.ok || data.error) throw new Error(data.error || ('HTTP ' + res.status));
+  return data;
+}
+async function zetKlantInMoneybird() {
+  const body = { voornaam: gv('wk-voornaam'), achternaam: gv('wk-achternaam'), straat: gv('wk-straat'), huisnummer: gv('wk-huisnr'),
+    postcode: gv('wk-postcode'), plaats: gv('wk-plaats'), telefoon: gv('wk-tel'), email: gv('wk-email') };
+  if (!body.voornaam.trim() && !body.achternaam.trim()) { toast('Vul eerst minstens een voor- of achternaam in', 3000); return; }
+  if (wkMoneybird && !(await bevestig('Deze klant staat al in Moneybird als "' + wkMoneybird.naam + '". Nog een keer versturen?'))) return;
+  const knop = document.getElementById('wk-mb-knop'); knop.disabled = true;
+  toast('Klant in Moneybird zetten…', 8000);
+  try {
+    let data = await moneybirdContactAanroep(body);
+    if (data.status === 'bestaat') {
+      const c = data.contact;
+      if (await bevestig('Deze klant staat al in Moneybird:\n' + c.naam + (c.adres ? ' — ' + c.adres : '') + (c.email ? ' (' + c.email + ')' : '') + '\n\nDit bestaande contact gebruiken?')) {
+        wkMoneybird = { id: c.id, naam: c.naam, url: c.url };
+        toast('Gekoppeld aan het bestaande Moneybird-contact');
+      } else if (await bevestig('Toch een NIEUW contact in Moneybird aanmaken?')) {
+        data = await moneybirdContactAanroep({ ...body, forceer: true });
+        wkMoneybird = { id: data.contact.id, naam: data.contact.naam, url: data.contact.url };
+        toast('Nieuw contact aangemaakt in Moneybird');
+      } else { toast('Niets veranderd in Moneybird'); return; }
+    } else {
+      wkMoneybird = { id: data.contact.id, naam: data.contact.naam, url: data.contact.url };
+      toast('Klant staat nu in Moneybird ✓');
+    }
+    wkGewijzigd = true;
+    toonWkMoneybird();
+  } catch(e) {
+    toast('Moneybird lukt niet: ' + e.message, 6000);
+  } finally { knop.disabled = false; }
+}
+// Bewaren in het winkelbezoek en weer tonen bij openen
+const _wkVerzamelZonderMb = wkVerzamel;
+wkVerzamel = function() { const w = _wkVerzamelZonderMb(); if (wkMoneybird) w.moneybird_contact = wkMoneybird; return w; };
+const _wkVulFormulierZonderMb = wkVulFormulier;
+wkVulFormulier = function(w) { _wkVulFormulierZonderMb(w); wkMoneybird = (w && w.moneybird_contact) || null; toonWkMoneybird(); };
+const _wkLeegFormulierZonderMb = wkLeegFormulier;
+wkLeegFormulier = function() { _wkLeegFormulierZonderMb(); wkMoneybird = null; toonWkMoneybird(); };
+// In het klantdossier tonen
+const _renderKlusKaartZonderMb = renderKlusKaart;
+renderKlusKaart = function() {
+  _renderKlusKaartZonderMb();
+  const info = document.getElementById('klus-winkel-info');
+  if (info && klusWinkel && klusWinkel.moneybird_contact) {
+    const c = klusWinkel.moneybird_contact;
+    info.insertAdjacentHTML('beforeend', '<div class="wk-info-rij"><b>Moneybird</b>✓ contact <a href="' + escapeHtml(c.url || '#') + '" target="_blank" rel="noopener">' + escapeHtml(c.naam || 'openen') + '</a></div>');
+  }
+};
 
 // ---------- In het klantdossier ----------
 function klusStatusLabel(st) {
