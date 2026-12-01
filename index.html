@@ -2052,14 +2052,14 @@ const VELD_GROEPEN_VOLGORDE = [
 ];
 function fotoMutatieLabel(nieuw, vorig) {
   let nieuwArr = [], vorigArr = [];
-  try { nieuwArr = JSON.parse(nieuw.fotos || '[]'); } catch { nieuwArr = []; }
-  try { vorigArr = JSON.parse(vorig.fotos || '[]'); } catch { vorigArr = []; }
+  try { nieuwArr = JSON.parse(nieuw.fotos || '[]'); } catch (_e) { nieuwArr = []; }
+  try { vorigArr = JSON.parse(vorig.fotos || '[]'); } catch (_e) { vorigArr = []; }
   // De handtekening zit als speciale entry (type:'handtekening') in dezelfde lijst; apart benoemen i.p.v. als "foto" tellen.
   const sigNieuw = nieuwArr.find(f => f.type === 'handtekening');
   const sigVorig = vorigArr.find(f => f.type === 'handtekening');
   const aantalNieuw = nieuwArr.filter(f => f.type !== 'handtekening').length;
   const aantalVorig = vorigArr.filter(f => f.type !== 'handtekening').length;
-  if ((sigNieuw?.url||'') !== (sigVorig?.url||'') && aantalNieuw === aantalVorig) {
+  if (((sigNieuw && sigNieuw.url)||'') !== ((sigVorig && sigVorig.url)||'') && aantalNieuw === aantalVorig) {
     return sigNieuw ? 'Handtekening klant toegevoegd' : 'Handtekening klant verwijderd';
   }
   if (aantalNieuw > aantalVorig) {
@@ -2076,8 +2076,8 @@ function bepaalMutatieOmschrijving(nieuw, vorig) {
   if (!vorig) return 'Nieuwe klant toegevoegd';
   const gewijzigd = new Set();
   Object.keys(VELD_GROEPEN).forEach(veld => {
-    const a = (nieuw[veld] ?? '').toString();
-    const b = (vorig[veld] ?? '').toString();
+    const a = (nieuw[veld] == null ? '' : nieuw[veld]).toString();
+    const b = (vorig[veld] == null ? '' : vorig[veld]).toString();
     if (a !== b) gewijzigd.add(VELD_GROEPEN[veld]);
   });
   if (!gewijzigd.size) return 'Klantgegevens gewijzigd';
@@ -3322,7 +3322,7 @@ sbFetch = async function(method, path, body) {
 };
 
 // --- Versienummer van de app. Bij elke nieuwe versie hier ophogen. ---
-const APP_VERSIE = '140';
+const APP_VERSIE = '141';
 const APP_VERSIE_DATUM = '28 november 2026';
 function toonAppVersie() {
   document.querySelectorAll('.app-versie').forEach(el => { el.textContent = APP_VERSIE; });
@@ -3458,7 +3458,7 @@ function wkVulFormulier(w) {
   sv('wk-ondergrond', w.ondergrond||''); sv('wk-planning', w.planning||''); sv('wk-klaar-datum', w.klaar_datum||''); sv('wk-budget', w.budget||'');
   document.getElementById('wk-datum-veld').style.display = w.planning === 'Vóór datum' ? 'block' : 'none';
   sv('wk-houtsoort', w.houtsoort||''); sv('wk-monster', w.monster||''); sv('wk-notities', w.notities||'');
-  wkRuimtes = (w.ruimtes||[]).map((r, i) => ({ id: Date.now() + i, naam: r.naam||'', m2: r.m2 ?? '' }));
+  wkRuimtes = (w.ruimtes||[]).map((r, i) => ({ id: Date.now() + i, naam: r.naam||'', m2: r.m2 == null ? '' : r.m2 }));
   renderWkRuimtes();
 }
 function wkVerzamel() {
@@ -4279,7 +4279,7 @@ function renderAgendaWeekRooster(events) {
     agendaPakOverlap(metTijd);
     dagen.push({ d, iso, metTijd, zonderTijd });
   }
-  const alleTijden = dagen.flatMap(x => x.metTijd);
+  const alleTijden = dagen.reduce((lijst, x) => lijst.concat(x.metTijd), []);
   const vroegste = Math.min(7*60, ...alleTijden.map(e => Math.floor(e._begin/60)*60));
   const laatste = Math.max(19*60, ...alleTijden.map(e => Math.ceil(e._eind/60)*60));
   const uren = []; for (let t = vroegste; t <= laatste; t += 60) uren.push(t);
@@ -4729,7 +4729,7 @@ function initHandtekeningCanvas() {
   ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1a1a1a';
   canvas.addEventListener('pointerdown', e => {
     sigTekenBezig = true;
-    try { canvas.setPointerCapture(e.pointerId); } catch {}
+    try { canvas.setPointerCapture(e.pointerId); } catch (_e) {}
     sigLaatstePunt = sigPositie(canvas, e);
   });
   canvas.addEventListener('pointermove', e => {
@@ -5132,7 +5132,7 @@ async function autoOpslaan() {
       await sbFetch('PATCH', 'klanten?id=eq.'+huidigId, data);
     } else {
       const result = await sbFetch('POST', 'klanten', data);
-      huidigId = result[0]?.id || null;
+      huidigId = (result[0] && result[0].id) || null;
     }
     vorigeKlantStand = { ...(vorigeKlantStand||{}), ...data };
     autosaveFoutGetoond = false;
@@ -5347,21 +5347,21 @@ async function laadKlant(id) {
     }
     sv('p-type', k.plinten_type); sv('p-hoogte', k.plinten_hoogte); sv('p-dikte', k.plinten_dikte); sv('p-kleur', k.plinten_kleur);
     sv('a-type', k.afdek_type); sv('a-breedte', k.afdek_hoogte); sv('a-kleur', k.afdek_kleur);
-    try { aftrekken = (JSON.parse(k.vloer_aftrek)||[]).map((r,i) => ({...r, id: Date.now()+i+300})); } catch { aftrekken = []; }
-    try { fotos = (JSON.parse(k.fotos)||[]).map((r,i) => ({...r, id: r.type==='handtekening' ? r.id : Date.now()+i+400})); } catch { fotos = []; }
+    try { aftrekken = (JSON.parse(k.vloer_aftrek)||[]).map((r,i) => ({...r, id: Date.now()+i+300})); } catch (_e) { aftrekken = []; }
+    try { fotos = (JSON.parse(k.fotos)||[]).map((r,i) => ({...r, id: r.type==='handtekening' ? r.id : Date.now()+i+400})); } catch (_e) { fotos = []; }
     const sigEntry = fotos.find(f => f.type === 'handtekening');
     handtekeningUrl = sigEntry ? sigEntry.url : null;
     handtekeningDatum = sigEntry ? sigEntry.datum : null;
     renderFotos();
-    try { profielen = (JSON.parse(k.profielen_opmeting)||[]).map((r,i) => ({...r, id: Date.now()+i+500})); } catch { profielen = []; }
+    try { profielen = (JSON.parse(k.profielen_opmeting)||[]).map((r,i) => ({...r, id: Date.now()+i+500})); } catch (_e) { profielen = []; }
     sv('c-opm', k.opmerkingen);
     if (k.vloer_afval) sv('v-afval', k.vloer_afval);
     if (k.plinten_afval) sv('p-afval', k.plinten_afval);
     if (k.afdek_afval) sv('a-afval', k.afdek_afval);
     if (k.profiel_afval) sv('pr-afval', k.profiel_afval);
-    try { vloeren = (JSON.parse(k.vloer_opmeting)||[]).map((r,i) => ({...r, id: Date.now()+i})); } catch { vloeren = []; }
-    try { plinten = (JSON.parse(k.plinten_opmeting)||[]).map((r,i) => ({...r, id: Date.now()+i+100})); } catch { plinten = []; }
-    try { afdeklatten = (JSON.parse(k.afdek_opmeting)||[]).map((r,i) => ({...r, id: Date.now()+i+200})); } catch { afdeklatten = []; }
+    try { vloeren = (JSON.parse(k.vloer_opmeting)||[]).map((r,i) => ({...r, id: Date.now()+i})); } catch (_e) { vloeren = []; }
+    try { plinten = (JSON.parse(k.plinten_opmeting)||[]).map((r,i) => ({...r, id: Date.now()+i+100})); } catch (_e) { plinten = []; }
+    try { afdeklatten = (JSON.parse(k.afdek_opmeting)||[]).map((r,i) => ({...r, id: Date.now()+i+200})); } catch (_e) { afdeklatten = []; }
     const restoreToggle = (key, val, revealId) => {
       const v = (val === 'ja' || val === 'nvt') ? val : 'nee';
       tog[key] = v;
@@ -5388,7 +5388,7 @@ async function laadKlant(id) {
     restoreToggle('offerteGemaakt', k.checklist_offerte, 'offerteGemaakt-extra');
     offertePdfUrl = k.checklist_offerte_pdf || null;
     renderChecklistPdfLinks();
-    try { geselecteerdeDiensten = (JSON.parse(k.offerte_diensten)||[]).map(String); } catch { geselecteerdeDiensten = []; }
+    try { geselecteerdeDiensten = (JSON.parse(k.offerte_diensten)||[]).map(String); } catch (_e) { geselecteerdeDiensten = []; }
     renderOfferteDiensten();
     renderVloer(); renderPlinten(); renderAfdek(); renderProfielen(); renderChecklistProgress(); renderHandtekening();
     setCloudStatus('ok', 'Geladen op '+new Date().toLocaleString('nl-NL'));
@@ -5650,6 +5650,17 @@ async function wijzigInstelling(veld, waarde) {
   }
 }
 
+</script>
+<script>
+/* Controle voor oude browsers: als het hoofdscript niet kon starten, een duidelijke melding tonen */
+window.setTimeout(function () {
+  if (typeof window.toonAppVersie === 'function') return;
+  var el = document.getElementById('login-overlay') || document.body;
+  var div = document.createElement('div');
+  div.setAttribute('style', 'position:fixed;left:16px;right:16px;bottom:16px;z-index:99999;background:#E24B4A;color:#fff;padding:14px 16px;border-radius:12px;font:15px -apple-system,sans-serif;line-height:1.4;');
+  div.innerHTML = '<b>Deze browser is te oud voor de app.</b><br>Werk het apparaat bij via Instellingen &rarr; Algemeen &rarr; Software-update, of gebruik een ander apparaat. (Minimaal iOS 11.3 / Safari 11.1 nodig.)';
+  document.body.appendChild(div);
+}, 2500);
 </script>
 </body>
 </html>
