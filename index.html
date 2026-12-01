@@ -3322,7 +3322,7 @@ sbFetch = async function(method, path, body) {
 };
 
 // --- Versienummer van de app. Bij elke nieuwe versie hier ophogen. ---
-const APP_VERSIE = '141';
+const APP_VERSIE = '142';
 const APP_VERSIE_DATUM = '28 november 2026';
 function toonAppVersie() {
   document.querySelectorAll('.app-versie').forEach(el => { el.textContent = APP_VERSIE; });
@@ -3717,7 +3717,7 @@ const _renderVandaagZonderWinkel = renderVandaagOverzicht;
 renderVandaagOverzicht = function() {
   _renderVandaagZonderWinkel.apply(this, arguments);
   const el = document.getElementById('vandaag-winkel'); if (!el) return;
-  const open = (klantenData||[]).filter(k => k.klus_status === 'winkel' || k.klus_status === 'offerte');
+  const open = (klantenData||[]).filter(k => (k.klus_status === 'winkel' || k.klus_status === 'offerte') && k.checklist_niet_doorgegaan !== 'ja');
   el.innerHTML = open.length ? '<div class="vandaag-kop">Uit de winkel</div><div class="data-rij" style="cursor:pointer;" onclick="switchTab(\'overzicht\')"><span style="flex:1;">🏬 '+open.length+(open.length === 1 ? ' klant' : ' klanten')+' nog in te meten</span><span style="color:var(--accent);font-weight:600;font-size:13px;">Bekijk →</span></div>' : '';
 };
 const _renderOverzichtZonderWinkel = renderOverzicht;
