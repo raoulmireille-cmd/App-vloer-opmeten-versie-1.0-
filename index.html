@@ -358,6 +358,9 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
 .wk-zoek-resultaten div{ padding:9px 12px; cursor:pointer; font-size:14px; border-bottom:1px solid #f2f2f2; }
 .wk-zoek-resultaten div:hover{ background:#f6f6f6; }
 .wk-zoek-resultaten small{ color:#888; }
+.wk-adres-keuze{ margin:-4px 0 10px; font-size:13px; }
+.wk-adres-keuze button{ display:block; width:100%; text-align:left; margin-top:4px; padding:8px 10px; border:1px solid #ddd; border-radius:8px; background:var(--paper); color:inherit; font:inherit; cursor:pointer; }
+[data-theme="dark"] .wk-adres-keuze button{ border-color:#3A4552; }
 .wk-gekoppeld{ font-size:13px; background:var(--accent-tint); color:var(--accent-dark); border-radius:8px; padding:8px 10px; margin:-4px 0 10px; }
 .klus-stappen{ display:flex; gap:4px; margin:4px 0 10px; }
 .klus-stap{ flex:1; text-align:center; font-size:12px; font-weight:600; padding:8px 4px; border-radius:8px; background:#f1f1f1; color:#888; cursor:pointer; border:none; font-family:inherit; }
@@ -646,13 +649,14 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
       <div class="field"><label>Telefoon</label><input type="tel" id="wk-tel" placeholder="06-12345678" /></div>
       <div class="field"><label>E-mail</label><input type="email" id="wk-email" placeholder="naam@voorbeeld.nl" /></div>
       <div class="grid2">
-        <div class="field"><label>Straat</label><input type="text" id="wk-straat" /></div>
-        <div class="field"><label>Nr.</label><input type="text" id="wk-huisnr" /></div>
+        <div class="field"><label>Straat</label><input type="text" id="wk-straat" onblur="wkAdresAanvullen()" /></div>
+        <div class="field"><label>Nr.</label><input type="text" id="wk-huisnr" onblur="wkAdresAanvullen()" /></div>
       </div>
       <div class="grid2">
-        <div class="field"><label>Postcode</label><input type="text" id="wk-postcode" /></div>
-        <div class="field"><label>Plaats</label><input type="text" id="wk-plaats" /></div>
+        <div class="field"><label>Postcode</label><input type="text" id="wk-postcode" placeholder="wordt opgezocht" onblur="wkAdresAanvullen()" /></div>
+        <div class="field"><label>Plaats</label><input type="text" id="wk-plaats" onblur="wkAdresAanvullen()" /></div>
       </div>
+      <div id="wk-adres-keuze" class="wk-adres-keuze" style="display:none;"></div>
       <p class="section-title" style="margin-top:6px;">Volgende stap</p>
       <div class="wk-chips" id="wk-stap" data-enkel="1">
         <button type="button" class="wk-chip" data-w="Offerte maken">Offerte maken</button>
@@ -676,6 +680,20 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
       </div>
       <div id="wk-ruimtes"></div>
       <div class="wk-totaal">Totaal geschat: <b id="wk-totaal">0 m²</b></div>
+      <p class="section-title" style="margin-top:14px;">Plinten</p>
+      <div class="wk-chips" id="wk-plinten">
+        <button type="button" class="wk-chip" data-w="MDF wit">MDF wit</button>
+        <button type="button" class="wk-chip" data-w="MDF ongelakt">MDF ongelakt</button>
+        <button type="button" class="wk-chip" data-w="Eiken massief">Eiken massief</button>
+        <button type="button" class="wk-chip" data-w="Eiken fineer">Eiken fineer</button>
+        <button type="button" class="wk-chip" data-w="Kwartrond / deklat">Kwartrond / deklat</button>
+        <button type="button" class="wk-chip" data-w="Bestaande plinten">Bestaande plinten</button>
+        <button type="button" class="wk-chip" data-w="Geen plinten">Geen plinten</button>
+      </div>
+      <div class="grid2" style="margin-top:10px;">
+        <div class="field"><label>Aantal meter</label><input type="text" id="wk-plint-meter" inputmode="decimal" placeholder="bijv. 45" /></div>
+        <div class="field"><label>Hoogte / details</label><input type="text" id="wk-plint-details" placeholder="bijv. 12 cm, recht" /></div>
+      </div>
       <p class="section-title" style="margin-top:14px;">Praktisch</p>
       <div class="wk-chips" id="wk-praktisch">
         <button type="button" class="wk-chip" data-w="Vloerverwarming">Vloerverwarming</button>
@@ -706,6 +724,7 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
         <button type="button" class="wk-chip" data-w="Bourgogne">Bourgogne</button>
         <button type="button" class="wk-chip" data-w="Laminaat">Laminaat</button>
         <button type="button" class="wk-chip" data-w="PVC">PVC</button>
+        <button type="button" class="wk-chip" data-w="Renovatie">Renovatie</button>
         <button type="button" class="wk-chip" data-w="Weet nog niet">Weet nog niet</button>
       </div>
       <div class="field" style="margin-top:10px;"><label>Houtsoort</label><input type="text" id="wk-houtsoort" placeholder="bijv. Eiken" /></div>
@@ -3263,6 +3282,50 @@ function springNaarZoekresultaat(sleutel, datum) {
   }, 60);
 }
 
+// --- Winkelbezoek: postcode (of straat + plaats) automatisch opzoeken via PDOK ---
+let wkAdresTeller = 0, wkAdresOpties = [], wkAdresLaatste = '';
+function wkAdresKies(i) {
+  const d = wkAdresOpties[i]; if (!d) return;
+  sv('wk-straat', d.straatnaam || gv('wk-straat')); sv('wk-postcode', formatPostcode(d.postcode)); sv('wk-plaats', d.woonplaatsnaam || '');
+  document.getElementById('wk-adres-keuze').style.display = 'none';
+  wkGewijzigd = true;
+}
+async function wkAdresAanvullen() {
+  await new Promise(r => setTimeout(r, 150));   // eerst de focus naar het volgende veld laten gaan
+  const straat = gv('wk-straat').trim(), nr = gv('wk-huisnr').trim(), pc = formatPostcode(gv('wk-postcode')), plaats = gv('wk-plaats').trim();
+  const keuze = document.getElementById('wk-adres-keuze');
+  const sleutel = [straat, nr, pc, plaats].join('|').toLowerCase();
+  if (sleutel === wkAdresLaatste) return;
+  wkAdresLaatste = sleutel;
+  const nrGetal = (nr.match(/^\d+/) || [])[0];
+  if (!nrGetal) return;
+  const teller = ++wkAdresTeller;
+  try {
+    if (/^\d{4} [A-Z]{2}$/.test(pc) && (!straat || !plaats)) {
+      // Postcode + huisnummer → straat en plaats
+      const docs = await pdokZoek('/free', { fq: ['type:adres', 'postcode:' + pc.replace(' ', ''), 'huisnummer:' + nrGetal], rows: 1, fl: 'straatnaam,postcode,woonplaatsnaam' });
+      if (teller !== wkAdresTeller || !docs[0]) return;
+      if (!gv('wk-straat').trim()) sv('wk-straat', docs[0].straatnaam || '');
+      if (!gv('wk-plaats').trim()) sv('wk-plaats', docs[0].woonplaatsnaam || '');
+      sv('wk-postcode', pc); keuze.style.display = 'none'; wkGewijzigd = true;
+    } else if (straat && !pc) {
+      // Straat + huisnummer (+ plaats) → postcode (en plaats)
+      const docs = await pdokZoek('/suggest', { q: straat + ' ' + nr + (plaats ? ' ' + plaats : ''), fq: 'type:adres', rows: 10, fl: 'straatnaam,huis_nlt,postcode,woonplaatsnaam' });
+      if (teller !== wkAdresTeller) return;
+      const norm = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      let treffers = docs.filter(d => d.postcode && norm(d.huis_nlt) === norm(nr) && norm(d.straatnaam).indexOf(norm(straat).slice(0, 4)) === 0);
+      if (plaats) treffers = treffers.filter(d => norm(d.woonplaatsnaam) === norm(plaats));
+      const uniek = []; treffers.forEach(d => { if (!uniek.some(u => u.postcode === d.postcode)) uniek.push(d); });
+      if (uniek.length === 1) { wkAdresOpties = uniek; wkAdresKies(0); }
+      else if (uniek.length > 1) {
+        wkAdresOpties = uniek.slice(0, 5);
+        keuze.innerHTML = 'Welk adres bedoel je?' + wkAdresOpties.map((d, i) => '<button type="button" onclick="wkAdresKies(' + i + ')">' + escapeHtml(d.straatnaam + ' ' + d.huis_nlt + ', ' + formatPostcode(d.postcode) + ' ' + d.woonplaatsnaam) + '</button>').join('');
+        keuze.style.display = 'block';
+      } else keuze.style.display = 'none';
+    }
+  } catch (e) { /* geen internet of PDOK niet bereikbaar */ }
+}
+
 // --- Afspraak: ingevulde NAW-gegevens overnemen als nieuwe klant ---
 function updateAfspraakNkKnop() {
   const knop = document.getElementById('afspraak-nk-knop'); if (!knop) return;
@@ -3364,6 +3427,7 @@ function adresZoekGewijzigd() {
   adresZoekTimer = setTimeout(() => zoekAdresSuggesties(q), 250);
 }
 async function pdokZoek(pad, params) {
+  if (pad === '/suggest') params = Object.assign({ lat: 52.011, lon: 4.711 }, params);   // adressen rond Gouda eerst
   const qs = Object.keys(params).map(k => (Array.isArray(params[k]) ? params[k] : [params[k]]).map(v => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&')).join('&');
   const res = await fetch(PDOK_URL + pad + '?' + qs);
   if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -3374,10 +3438,10 @@ async function zoekAdresSuggesties(q) {
   const teller = ++adresZoekTeller;
   const plaats = gv('afspraak-plaats').trim();
   try {
-    const docs = await pdokZoek('/suggest', { q: plaats && q.toLowerCase().indexOf(plaats.toLowerCase()) < 0 ? q + ' ' + plaats : q, fq: 'type:adres', rows: 6,
+    let docs = await pdokZoek('/suggest', { q: plaats && q.toLowerCase().indexOf(plaats.toLowerCase()) < 0 ? q + ' ' + plaats : q, fq: 'type:adres', rows: 6,
       fl: 'weergavenaam,straatnaam,huis_nlt,postcode,woonplaatsnaam' });
     if (teller !== adresZoekTeller) return;
-    adresSuggesties = docs;
+    adresSuggesties = docs = docs.filter(d => d.postcode);
     const el = document.getElementById('afspraak-adres-suggesties');
     if (!docs.length) { sluitAdresSuggesties(); return; }
     el.innerHTML = docs.map((d, i) => '<div data-i="' + i + '" onmousedown="event.preventDefault();kiesAdresSuggestie(' + i + ')"><b>' + escapeHtml((d.straatnaam || '') + ' ' + (d.huis_nlt || '')) + '</b><br><small>' + escapeHtml(formatPostcode(d.postcode) + ' ' + (d.woonplaatsnaam || '')) + '</small></div>').join('');
@@ -3411,7 +3475,7 @@ async function postcodeAanvullen() {
       const docs = await pdokZoek('/free', { fq: ['type:adres', 'postcode:' + pc.replace(' ', ''), 'huisnummer:' + nr], rows: 1, fl: 'straatnaam,huis_nlt,postcode,woonplaatsnaam' });
       if (docs[0]) { if (!gv('afspraak-plaats')) sv('afspraak-plaats', docs[0].woonplaatsnaam || ''); if (/^\d+\s*[a-zA-Z]?$/.test(straat)) sv('afspraak-straat', (docs[0].straatnaam + ' ' + docs[0].huis_nlt).trim()); }
     } else if (!pc && straat && nr) {
-      const docs = await pdokZoek('/suggest', { q: straat + (plaats ? ' ' + plaats : ''), fq: 'type:adres', rows: 1, fl: 'straatnaam,huis_nlt,postcode,woonplaatsnaam' });
+      const docs = (await pdokZoek('/suggest', { q: straat + (plaats ? ' ' + plaats : ''), fq: 'type:adres', rows: 5, fl: 'straatnaam,huis_nlt,postcode,woonplaatsnaam' })).filter(d => d.postcode);
       if (docs[0] && !gv('afspraak-postcode')) { sv('afspraak-postcode', formatPostcode(docs[0].postcode)); if (!gv('afspraak-plaats')) sv('afspraak-plaats', docs[0].woonplaatsnaam || ''); }
     }
   } catch (e) { /* geen internet of PDOK niet bereikbaar: niets doen */ }
@@ -3507,7 +3571,7 @@ sbFetch = async function(method, path, body) {
 };
 
 // --- Versienummer van de app. Bij elke nieuwe versie hier ophogen. ---
-const APP_VERSIE = '144';
+const APP_VERSIE = '146';
 const APP_VERSIE_DATUM = '3 december 2026';
 function toonAppVersie() {
   document.querySelectorAll('.app-versie').forEach(el => { el.textContent = APP_VERSIE; });
@@ -3630,11 +3694,12 @@ function wkOntkoppel() {
   document.getElementById('wk-zoek-veld').style.display = '';
 }
 function wkLeegFormulier() {
-  ['wk-voornaam','wk-achternaam','wk-tel','wk-email','wk-straat','wk-huisnr','wk-postcode','wk-plaats','wk-houtsoort','wk-monster','wk-notities','wk-budget','wk-klaar-datum','wk-zoek'].forEach(id => sv(id, ''));
+  ['wk-voornaam','wk-achternaam','wk-tel','wk-email','wk-straat','wk-huisnr','wk-postcode','wk-plaats','wk-houtsoort','wk-monster','wk-notities','wk-budget','wk-klaar-datum','wk-zoek','wk-plint-meter','wk-plint-details'].forEach(id => sv(id, ''));
   sv('wk-ondergrond', ''); sv('wk-planning', ''); document.getElementById('wk-datum-veld').style.display = 'none';
-  ['wk-stap','wk-praktisch','wk-type','wk-patroon','wk-afwerking'].forEach(id => wkZetChips(id, []));
+  ['wk-stap','wk-praktisch','wk-type','wk-patroon','wk-afwerking','wk-plinten'].forEach(id => wkZetChips(id, []));
   wkRuimtes = []; renderWkRuimtes();
   wkOntkoppel();
+  wkAdresLaatste = ''; document.getElementById('wk-adres-keuze').style.display = 'none';
   document.getElementById('wk-zoek-resultaten').style.display = 'none';
 }
 function wkVulFormulier(w) {
@@ -3643,8 +3708,14 @@ function wkVulFormulier(w) {
   sv('wk-ondergrond', w.ondergrond||''); sv('wk-planning', w.planning||''); sv('wk-klaar-datum', w.klaar_datum||''); sv('wk-budget', w.budget||'');
   document.getElementById('wk-datum-veld').style.display = w.planning === 'Vóór datum' ? 'block' : 'none';
   sv('wk-houtsoort', w.houtsoort||''); sv('wk-monster', w.monster||''); sv('wk-notities', w.notities||'');
+  const pl = w.plinten || {};
+  wkZetChips('wk-plinten', pl.soort); sv('wk-plint-meter', pl.meter == null ? '' : String(pl.meter).replace('.', ',')); sv('wk-plint-details', pl.details || '');
   wkRuimtes = (w.ruimtes||[]).map((r, i) => ({ id: Date.now() + i, naam: r.naam||'', m2: r.m2 == null ? '' : r.m2 }));
   renderWkRuimtes();
+}
+function wkPlintTekst(w) {
+  const pl = (w && w.plinten) || {};
+  return [(pl.soort||[]).join(' + '), pl.meter ? 'ca. '+String(pl.meter).replace('.', ',')+' m' : '', pl.details].filter(Boolean).join(', ');
 }
 function wkVerzamel() {
   return {
@@ -3653,6 +3724,7 @@ function wkVerzamel() {
     volgende_stap: wkChipWaarden('wk-stap')[0] || '',
     ruimtes: wkRuimtes.filter(r => r.naam || r.m2).map(r => ({ naam: r.naam || 'Ruimte', m2: wkGetal(r.m2) || null })),
     geschat_m2: Math.round(wkTotaal(wkRuimtes) * 10) / 10,
+    plinten: { soort: wkChipWaarden('wk-plinten'), meter: wkGetal(gv('wk-plint-meter')) || null, details: gv('wk-plint-details').trim() },
     praktisch: wkChipWaarden('wk-praktisch'),
     ondergrond: gv('wk-ondergrond'), planning: gv('wk-planning'), klaar_datum: gv('wk-planning') === 'Vóór datum' ? gv('wk-klaar-datum') : '',
     budget: gv('wk-budget'),
@@ -3732,6 +3804,7 @@ function winkelbezoekTekst(contact, w) {
   if (vloer) regels.push('Vloer: '+vloer);
   (w.ruimtes||[]).forEach(r => regels.push('- '+r.naam+(r.m2 ? ': ca. '+String(r.m2).replace('.', ',')+' m²' : '')));
   if (w.geschat_m2) regels.push('Totaal geschat: ca. '+String(w.geschat_m2).replace('.', ',')+' m²');
+  if (wkPlintTekst(w)) regels.push('Plinten: '+wkPlintTekst(w));
   const extra = [(w.praktisch||[]).join(', '), w.ondergrond ? 'ondergrond: '+w.ondergrond : '', w.planning ? 'klaar: '+w.planning+(w.klaar_datum ? ' '+w.klaar_datum : '') : '', w.budget ? 'budget: '+w.budget : ''].filter(Boolean).join(' · ');
   if (extra) regels.push('', extra);
   if (w.notities) regels.push('', 'Notities: '+w.notities);
@@ -3859,6 +3932,7 @@ function renderKlusKaart() {
     + rij('Vloer', [w.type, w.houtsoort, (w.patroon||[]).join('/')].filter(Boolean).join(', '))
     + rij('Afwerking', [(w.afwerking||[]).join('/'), w.monster].filter(Boolean).join(' · '))
     + rij('Ruimtes', ruimtes + (w.geschat_m2 ? ' — totaal ca. '+String(w.geschat_m2).replace('.', ',')+' m²' : ''))
+    + rij('Plinten', wkPlintTekst(w))
     + rij('Praktisch', [(w.praktisch||[]).join(', '), w.ondergrond ? 'ondergrond: '+w.ondergrond : ''].filter(Boolean).join(' · '))
     + rij('Planning', [w.planning, w.klaar_datum, w.budget ? 'budget '+w.budget : ''].filter(Boolean).join(' · '))
     + rij('Notities', w.notities)
