@@ -398,6 +398,13 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
 [data-theme="dark"] .zoek-sub mark, [data-theme="dark"] .zoek-titel mark{ background:#5A3A1A; }
 .net-opgeslagen{ animation: netOpgeslagen 2.4s ease-out 1; position: relative; z-index: 3; }
 @keyframes netOpgeslagen { 0%,35% { box-shadow: 0 0 0 3px #B5651D, 0 4px 14px rgba(181,101,29,.35); } 100% { box-shadow: 0 0 0 0 rgba(181,101,29,0); } }
+.afspraak-nk-link{ display:block; background:none; border:0; padding:6px 0 0; color:var(--accent-dark); font-size:13px; font-weight:600; cursor:pointer; text-align:left; }
+.afspraak-nk{ margin-top:8px; padding:10px 12px; border:1px solid #ddd; border-radius:10px; background:var(--paper); }
+[data-theme="dark"] .afspraak-nk{ border-color:#3A4552; }
+.afspraak-bel{ flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; text-decoration:none; padding:0 12px; white-space:nowrap; }
+.afspraak-bel.uit{ opacity:.4; pointer-events:none; }
+.adres-sug-actief{ background:#f0f0f0; }
+[data-theme="dark"] .adres-sug-actief{ background:#26303B; }
 .wie-bol{ display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:middle; }
 .cp-rij{ display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #f0f0f0; }
 .cp-rij:last-child{ border-bottom:none; }
@@ -1823,10 +1830,34 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
       <input type="hidden" id="afspraak-klant" value="" />
       <div id="afspraak-klant-dropdown" class="taak-klant-dropdown"></div>
     </div>
-    <div class="field" style="margin-bottom:10px;"><label>Adres (optioneel)</label><input type="text" id="afspraak-adres" placeholder="bijv. Kerkstraat 12, Gouda" /></div>
+    <div class="field" style="margin-bottom:8px;position:relative;"><label>Straat en huisnummer (optioneel)</label>
+      <input type="text" id="afspraak-straat" placeholder="Typ een adres, bijv. Kerkweg 3 Gouda" autocomplete="off" oninput="adresZoekGewijzigd()" onkeydown="adresZoekToets(event)" onblur="setTimeout(function(){ sluitAdresSuggesties(); postcodeAanvullen(); }, 200)" />
+      <div id="afspraak-adres-suggesties" class="wk-zoek-resultaten" style="display:none;"></div>
+    </div>
     <div class="grid2" style="margin-bottom:10px;">
-      <div class="field"><label>Telefoonnummer (optioneel)</label><input type="tel" id="afspraak-telefoon" placeholder="06-12345678" /></div>
-      <div class="field"><label>E-mailadres (optioneel)</label><input type="email" id="afspraak-email" placeholder="naam@voorbeeld.nl" /></div>
+      <div class="field"><label>Postcode</label><input type="text" id="afspraak-postcode" placeholder="1234 AB" autocomplete="off" onblur="postcodeAanvullen()" /></div>
+      <div class="field"><label>Plaats</label><input type="text" id="afspraak-plaats" placeholder="Gouda" /></div>
+    </div>
+    <input type="hidden" id="afspraak-adres" />
+    <div class="field" style="margin-bottom:10px;"><label>Telefoonnummer (optioneel)</label>
+      <div style="display:flex;gap:6px;">
+        <input type="tel" id="afspraak-telefoon" placeholder="06-12345678" oninput="updateAfspraakBelknop()" style="flex:1;min-width:0;" />
+        <a id="afspraak-bel" class="btn afspraak-bel uit" href="#" onclick="if(this.classList.contains('uit')){event.preventDefault();}" title="Bellen">📞 Bellen</a>
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:10px;"><label>E-mailadres (optioneel)</label><input type="email" id="afspraak-email" placeholder="naam@voorbeeld.nl" /></div>
+    <button type="button" id="afspraak-nk-knop" class="afspraak-nk-link" style="margin:-4px 0 10px;" onclick="openAfspraakNieuweKlant()">＋ Nieuwe klant maken van deze gegevens</button>
+    <div id="afspraak-nk" class="afspraak-nk" style="display:none;margin:0 0 10px;">
+      <div style="font-weight:600;margin-bottom:6px;">Nieuwe klant</div>
+      <div class="grid2" style="margin-bottom:8px;">
+        <div class="field"><label>Voornaam</label><input type="text" id="afspraak-nk-voornaam" /></div>
+        <div class="field"><label>Achternaam</label><input type="text" id="afspraak-nk-achternaam" /></div>
+      </div>
+      <div id="afspraak-nk-samenvatting" style="font-size:13px;color:#777;margin-bottom:8px;"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn" onclick="sluitAfspraakNieuweKlant()">Annuleren</button>
+        <button type="button" class="btn btn-primary" id="afspraak-nk-opslaan" onclick="maakKlantVanAfspraak()">Klant aanmaken</button>
+      </div>
     </div>
     <div class="field" style="margin-bottom:14px;"><label>Notitie (optioneel)</label><textarea id="afspraak-notitie" placeholder="Extra toelichting..."></textarea></div>
     <div class="confirm-btns">
@@ -3232,6 +3263,160 @@ function springNaarZoekresultaat(sleutel, datum) {
   }, 60);
 }
 
+// --- Afspraak: ingevulde NAW-gegevens overnemen als nieuwe klant ---
+function updateAfspraakNkKnop() {
+  const knop = document.getElementById('afspraak-nk-knop'); if (!knop) return;
+  const paneel = document.getElementById('afspraak-nk');
+  knop.style.display = (gv('afspraak-klant') || (paneel && paneel.style.display !== 'none')) ? 'none' : '';
+}
+function sluitAfspraakNieuweKlant() {
+  const paneel = document.getElementById('afspraak-nk'); if (paneel) paneel.style.display = 'none';
+  setTimeout(updateAfspraakNkKnop, 0);
+}
+function splitsStraatHuisnummer(tekst) {
+  const m = String(tekst || '').trim().match(/^(.*?\D)\s*(\d+.*)$/);
+  return m ? { straat: m[1].trim(), huisnummer: m[2].trim() } : { straat: String(tekst || '').trim(), huisnummer: '' };
+}
+function openAfspraakNieuweKlant() {
+  sluitAfspraakKlantDropdown();
+  // Naam voorstellen uit wat in het klantveld getypt is (bijv. "Jan de Vries" → Jan / de Vries)
+  const naam = gv('afspraak-klant') ? '' : gv('afspraak-klant-zoek').trim();
+  const delen = naam.split(/\s+/).filter(Boolean);
+  sv('afspraak-nk-voornaam', delen.length > 1 ? delen[0] : '');
+  sv('afspraak-nk-achternaam', delen.length > 1 ? delen.slice(1).join(' ') : (delen[0] || ''));
+  const adres = afspraakAdresTekst(), tel = gv('afspraak-telefoon').trim(), mail = gv('afspraak-email').trim();
+  const regels = [adres ? '📍 ' + escapeHtml(adres) : '', tel ? '📞 ' + escapeHtml(tel) : '', mail ? '✉️ ' + escapeHtml(mail) : ''].filter(Boolean);
+  document.getElementById('afspraak-nk-samenvatting').innerHTML = regels.length ? 'Wordt meegenomen:<br>' + regels.join('<br>') : 'Tip: vul eerst adres, telefoon of e-mail in bij de afspraak, dan gaat dat mee naar de klant.';
+  document.getElementById('afspraak-nk').style.display = 'block';
+  document.getElementById('afspraak-nk').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  updateAfspraakNkKnop();
+  setTimeout(() => document.getElementById(gv('afspraak-nk-voornaam') ? 'afspraak-nk-achternaam' : 'afspraak-nk-voornaam').focus(), 50);
+}
+async function maakKlantVanAfspraak() {
+  const sh = splitsStraatHuisnummer(gv('afspraak-straat'));
+  const data = { voornaam: gv('afspraak-nk-voornaam').trim(), achternaam: gv('afspraak-nk-achternaam').trim(),
+    straat: sh.straat, huisnummer: sh.huisnummer, postcode: formatPostcode(gv('afspraak-postcode')), plaats: gv('afspraak-plaats').trim(),
+    telefoon: gv('afspraak-telefoon').trim(), email: gv('afspraak-email').trim().toLowerCase() };
+  if (!data.voornaam && !data.achternaam) { toast('Vul minstens een voor- of achternaam in', 3000); return; }
+  if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) { toast('Het e-mailadres lijkt niet te kloppen', 3000); return; }
+  Object.keys(data).forEach(k => { if (!data[k]) delete data[k]; });
+  // Bestaat deze klant misschien al? (zelfde postcode + huisnummer, telefoon of e-mail)
+  const kaal = t => String(t || '').replace(/[^0-9]/g, '');
+  const dubbel = (klantenData || []).find(k =>
+    (data.postcode && data.huisnummer && formatPostcode(k.postcode) === data.postcode && String(k.huisnummer || '').toLowerCase() === data.huisnummer.toLowerCase()) ||
+    (data.telefoon && kaal(data.telefoon).length >= 9 && kaal(k.telefoon) === kaal(data.telefoon)) ||
+    (data.email && String(k.email || '').toLowerCase() === data.email));
+  if (dubbel) {
+    const naam = klantNaamVoor(dubbel.id);
+    if (await bevestig('Er is al een klant met dit adres, telefoonnummer of e-mailadres: "' + naam + '". Die klant aan de afspraak koppelen in plaats van een nieuwe te maken?')) {
+      sluitAfspraakNieuweKlant(); kiesAfspraakKlant(String(dubbel.id)); toast('Gekoppeld aan ' + naam); return;
+    }
+    if (!(await bevestig('Toch een nieuwe klant aanmaken?'))) return;
+  }
+  const knop = document.getElementById('afspraak-nk-opslaan'); knop.disabled = true;
+  try {
+    const res = await sbFetch('POST', 'klanten', data);
+    const id = res && res[0] ? res[0].id : null;
+    if (!id) throw new Error('geen id teruggekregen');
+    try { await laadKlanten(); } catch (e) {}
+    if (!(klantenData || []).some(k => String(k.id) === String(id))) klantenData.push(Object.assign({ id: id }, data));
+    sluitAfspraakNieuweKlant();
+    sv('afspraak-klant', String(id)); sv('afspraak-klant-zoek', klantNaamVoor(id)); updateAfspraakNkKnop();
+    toast('Klant ' + klantNaamVoor(id) + ' aangemaakt en gekoppeld');
+  } catch (e) {
+    toast('Klant aanmaken mislukt: ' + e.message, 5000);
+  } finally { knop.disabled = false; }
+}
+
+// --- Afspraak: adres in losse velden, postcode opzoeken via PDOK Locatieserver (gratis, overheid) ---
+const PDOK_URL = 'https://api.pdok.nl/bzk/locatieserver/search/v3_1';
+function formatPostcode(pc) {
+  const m = String(pc || '').toUpperCase().replace(/\s+/g, '').match(/^(\d{4})([A-Z]{2})$/);
+  return m ? m[1] + ' ' + m[2] : String(pc || '').toUpperCase().trim();
+}
+function afspraakAdresTekst() {
+  const straat = gv('afspraak-straat').trim(), pc = formatPostcode(gv('afspraak-postcode')), plaats = gv('afspraak-plaats').trim();
+  const deel2 = [pc, plaats].filter(Boolean).join(' ');
+  return [straat, deel2].filter(Boolean).join(', ');
+}
+function zetAfspraakAdres(adres) {
+  // Opgeslagen als één tekst, bijv. "Kerkweg 3, 2741 AB Waddinxveen"; terug opsplitsen voor de velden
+  adres = String(adres || '').trim();
+  let straat = adres, pc = '', plaats = '';
+  let m = adres.match(/^(.*?)[,\s]+(\d{4}\s?[A-Za-z]{2})\b[,\s]*(.*)$/);
+  if (m) { straat = m[1].trim(); pc = formatPostcode(m[2]); plaats = m[3].trim(); }
+  else if ((m = adres.match(/^(.+?),\s*([^,\d]+)$/))) { straat = m[1].trim(); plaats = m[2].trim(); }
+  sv('afspraak-straat', straat); sv('afspraak-postcode', pc); sv('afspraak-plaats', plaats);
+  sluitAdresSuggesties();
+}
+function updateAfspraakBelknop() {
+  const knop = document.getElementById('afspraak-bel'); if (!knop) return;
+  const nr = String(gv('afspraak-telefoon') || '').replace(/[^0-9+]/g, '');
+  knop.classList.toggle('uit', nr.length < 6);
+  knop.setAttribute('href', nr.length >= 6 ? 'tel:' + nr : '#');
+}
+let adresZoekTimer = null, adresZoekTeller = 0, adresSuggesties = [], adresActief = -1;
+function sluitAdresSuggesties() { const el = document.getElementById('afspraak-adres-suggesties'); if (el) el.style.display = 'none'; adresActief = -1; }
+function adresZoekGewijzigd() {
+  clearTimeout(adresZoekTimer);
+  const q = gv('afspraak-straat').trim();
+  if (q.length < 3) { sluitAdresSuggesties(); return; }
+  adresZoekTimer = setTimeout(() => zoekAdresSuggesties(q), 250);
+}
+async function pdokZoek(pad, params) {
+  const qs = Object.keys(params).map(k => (Array.isArray(params[k]) ? params[k] : [params[k]]).map(v => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&')).join('&');
+  const res = await fetch(PDOK_URL + pad + '?' + qs);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const data = await res.json();
+  return (data && data.response && data.response.docs) || [];
+}
+async function zoekAdresSuggesties(q) {
+  const teller = ++adresZoekTeller;
+  const plaats = gv('afspraak-plaats').trim();
+  try {
+    const docs = await pdokZoek('/suggest', { q: plaats && q.toLowerCase().indexOf(plaats.toLowerCase()) < 0 ? q + ' ' + plaats : q, fq: 'type:adres', rows: 6,
+      fl: 'weergavenaam,straatnaam,huis_nlt,postcode,woonplaatsnaam' });
+    if (teller !== adresZoekTeller) return;
+    adresSuggesties = docs;
+    const el = document.getElementById('afspraak-adres-suggesties');
+    if (!docs.length) { sluitAdresSuggesties(); return; }
+    el.innerHTML = docs.map((d, i) => '<div data-i="' + i + '" onmousedown="event.preventDefault();kiesAdresSuggestie(' + i + ')"><b>' + escapeHtml((d.straatnaam || '') + ' ' + (d.huis_nlt || '')) + '</b><br><small>' + escapeHtml(formatPostcode(d.postcode) + ' ' + (d.woonplaatsnaam || '')) + '</small></div>').join('');
+    el.style.display = 'block'; adresActief = -1;
+  } catch (e) { sluitAdresSuggesties(); }
+}
+function kiesAdresSuggestie(i) {
+  const d = adresSuggesties[i]; if (!d) return;
+  sv('afspraak-straat', ((d.straatnaam || '') + ' ' + (d.huis_nlt || '')).trim());
+  sv('afspraak-postcode', formatPostcode(d.postcode));
+  sv('afspraak-plaats', d.woonplaatsnaam || '');
+  sluitAdresSuggesties();
+}
+function adresZoekToets(e) {
+  const el = document.getElementById('afspraak-adres-suggesties');
+  if (!el || el.style.display === 'none') return;
+  const rijen = el.querySelectorAll('div[data-i]');
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    adresActief = Math.max(0, Math.min(rijen.length - 1, adresActief + (e.key === 'ArrowDown' ? 1 : -1)));
+    for (let r = 0; r < rijen.length; r++) rijen[r].classList.toggle('adres-sug-actief', r === adresActief);
+  } else if (e.key === 'Enter' && adresActief >= 0) { e.preventDefault(); kiesAdresSuggestie(adresActief); }
+  else if (e.key === 'Escape') sluitAdresSuggesties();
+}
+// Postcode erbij zoeken als straat + huisnummer (+ plaats) bekend zijn, of straat/plaats bij postcode + huisnummer
+async function postcodeAanvullen() {
+  const straat = gv('afspraak-straat').trim(), pc = formatPostcode(gv('afspraak-postcode')), plaats = gv('afspraak-plaats').trim();
+  const nr = (straat.match(/(\d+)\s*[a-zA-Z]?\s*$/) || [])[1];
+  try {
+    if (pc && /^\d{4} [A-Z]{2}$/.test(pc) && nr && (!plaats || straat === nr)) {
+      const docs = await pdokZoek('/free', { fq: ['type:adres', 'postcode:' + pc.replace(' ', ''), 'huisnummer:' + nr], rows: 1, fl: 'straatnaam,huis_nlt,postcode,woonplaatsnaam' });
+      if (docs[0]) { if (!gv('afspraak-plaats')) sv('afspraak-plaats', docs[0].woonplaatsnaam || ''); if (/^\d+\s*[a-zA-Z]?$/.test(straat)) sv('afspraak-straat', (docs[0].straatnaam + ' ' + docs[0].huis_nlt).trim()); }
+    } else if (!pc && straat && nr) {
+      const docs = await pdokZoek('/suggest', { q: straat + (plaats ? ' ' + plaats : ''), fq: 'type:adres', rows: 1, fl: 'straatnaam,huis_nlt,postcode,woonplaatsnaam' });
+      if (docs[0] && !gv('afspraak-postcode')) { sv('afspraak-postcode', formatPostcode(docs[0].postcode)); if (!gv('afspraak-plaats')) sv('afspraak-plaats', docs[0].woonplaatsnaam || ''); }
+    }
+  } catch (e) { /* geen internet of PDOK niet bereikbaar: niets doen */ }
+}
+
 // Na opslaan: naar de (begin)datum van de afspraak gaan en de afspraak kort laten oplichten
 function springNaarAfspraak(id, datum) {
   const d = agendaParse(datum);
@@ -3322,8 +3507,8 @@ sbFetch = async function(method, path, body) {
 };
 
 // --- Versienummer van de app. Bij elke nieuwe versie hier ophogen. ---
-const APP_VERSIE = '142';
-const APP_VERSIE_DATUM = '28 november 2026';
+const APP_VERSIE = '144';
+const APP_VERSIE_DATUM = '3 december 2026';
 function toonAppVersie() {
   document.querySelectorAll('.app-versie').forEach(el => { el.textContent = APP_VERSIE; });
   const d = document.getElementById('app-versie-datum'); if (d) d.textContent = APP_VERSIE_DATUM;
@@ -4461,17 +4646,19 @@ function renderAfspraakKlantDropdown(lijst) {
   if (!el) return;
   el.innerHTML = lijst.length
     ? lijst.map(k => '<div class="taak-klant-optie" onmousedown="kiesAfspraakKlant(\''+k.id+'\')">'+escapeHtml(klantNaamVoor(k.id))+'</div>').join('')
-    : '<div class="taak-klant-leeg">Geen klanten gevonden.</div>';
+    : '<div class="taak-klant-leeg">Geen klanten gevonden.</div><div class="taak-klant-optie" style="color:var(--accent-dark);font-weight:600;" onmousedown="openAfspraakNieuweKlant()">＋ Nieuwe klant maken</div>';
   el.style.display = 'block';
 }
 function filterAfspraakKlant() {
   const q = gv('afspraak-klant-zoek');
   const huidigeId = gv('afspraak-klant');
   if (huidigeId && q !== klantNaamVoor(huidigeId)) sv('afspraak-klant', '');
+  updateAfspraakNkKnop();
   renderAfspraakKlantDropdown(afspraakKlantOpties(q));
 }
 function kiesAfspraakKlant(id) {
   sv('afspraak-klant', id);
+  setTimeout(updateAfspraakNkKnop, 0);
   sv('afspraak-klant-zoek', klantNaamVoor(id));
   sluitAfspraakKlantDropdown();
   afspraakKlantGewijzigd();
@@ -4491,8 +4678,10 @@ function nieuweAfspraak() {
   sv('afspraak-eindtijd', '');
   zetAfspraakHeleDag(false);
   afspraakVorigeBegin = gv('afspraak-datum');
-  sv('afspraak-adres', '');
+  zetAfspraakAdres('');
   sv('afspraak-telefoon', '');
+  updateAfspraakBelknop();
+  sluitAfspraakNieuweKlant();
   sv('afspraak-email', '');
   zetAfspraakWie('');
   sv('afspraak-notitie', '');
@@ -4513,8 +4702,10 @@ function openAfspraakForm(id) {
   sv('afspraak-eindtijd', a.eindtijd ? String(a.eindtijd).slice(0,5) : '');
   zetAfspraakHeleDag(!!a.hele_dag);
   afspraakVorigeBegin = a.datum;
-  sv('afspraak-adres', a.adres);
+  zetAfspraakAdres(a.adres || '');
   sv('afspraak-telefoon', a.telefoon);
+  updateAfspraakBelknop();
+  sluitAfspraakNieuweKlant();
   sv('afspraak-email', a.email);
   zetAfspraakWie(a.bezoeker || '');
   sv('afspraak-notitie', a.notitie);
@@ -4528,11 +4719,13 @@ function afspraakKlantGewijzigd() {
   if (!id) return;
   const k = klantenData.find(x => String(x.id) === String(id));
   if (!k) return;
-  if (!gv('afspraak-adres')) {
-    const adres = [k.straat, k.huisnummer, k.postcode, k.plaats].filter(Boolean).join(' ');
-    if (adres) sv('afspraak-adres', adres);
+  if (!gv('afspraak-straat') && !gv('afspraak-postcode') && !gv('afspraak-plaats')) {
+    sv('afspraak-straat', [k.straat, k.huisnummer].filter(Boolean).join(' '));
+    sv('afspraak-postcode', formatPostcode(k.postcode || ''));
+    sv('afspraak-plaats', k.plaats || '');
+    if (gv('afspraak-straat') && !gv('afspraak-postcode')) postcodeAanvullen();
   }
-  if (!gv('afspraak-telefoon') && k.telefoon) sv('afspraak-telefoon', k.telefoon);
+  if (!gv('afspraak-telefoon') && k.telefoon) { sv('afspraak-telefoon', k.telefoon); updateAfspraakBelknop(); }
   if (!gv('afspraak-email') && k.email) sv('afspraak-email', k.email);
   if (!afspraakWie && k.bezoeker && AGENDA_BEZOEKER_KLEUREN[k.bezoeker]) zetAfspraakWie(k.bezoeker);
 }
@@ -4561,7 +4754,7 @@ async function opslaanAfspraak() {
     eindtijd: tijdEind || null,
     hele_dag: heleDag,
     klant_id: klantWaarde || null,
-    adres: gv('afspraak-adres') || null,
+    adres: afspraakAdresTekst() || null,
     telefoon: gv('afspraak-telefoon') || null,
     email: gv('afspraak-email').trim().toLowerCase() || null,
     bezoeker: afspraakWie || null,
