@@ -878,6 +878,12 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
     <label class="cb-item" id="cb-inst-mail" style="margin-top:4px;"><input type="checkbox" checked onchange="toggleCb(this,'cb-inst-mail')" /><span>E-mail bij nieuwe afspraak</span></label>
     <label class="cb-item" id="cb-inst-herinner" style="margin-top:8px;"><input type="checkbox" checked onchange="toggleCb(this,'cb-inst-herinner')" /><span>Herinnering vóór legdatum</span></label>
   </div>
+  <div class="card">
+    <p class="section-title">Backup</p>
+    <div style="font-size:14px;margin-bottom:10px;">Download alle gegevens (klanten, afspraken, taken, e-mails, tarieven) als één bestand. Bewaar het op een andere plek, bijv. een USB-stick of in de cloud. Foto's en PDF's zitten in de nachtelijke backup op de server.</div>
+    <button type="button" class="btn btn-primary" id="backup-knop" onclick="downloadBackup()">⬇ Backup downloaden</button>
+    <div id="backup-status" style="font-size:13px;color:#888;margin-top:8px;"></div>
+  </div>
   <div style="display:flex;justify-content:space-between;align-items:center;margin-top:1rem;">
     <button type="button" class="btn btn-danger" onclick="uitloggenGebruiker()">Uitloggen op dit apparaat</button>
     <button type="button" class="btn btn-primary" onclick="instellingenOpslaan()">Wijzigingen opslaan</button>
@@ -3326,6 +3332,63 @@ async function wkAdresAanvullen() {
   } catch (e) { /* geen internet of PDOK niet bereikbaar */ }
 }
 
+// --- Backup downloaden: alle tabellen als één JSON-bestand (zelfde opbouw als de server-backup) ---
+const BACKUP_TABELLEN = ['klanten', 'afspraken', 'taken', 'klant_emails', 'gebruikers', 'tarief_items', 'tarief_instellingen'];
+function toonBackupStatus() {
+  const el = document.getElementById('backup-status'); if (!el) return;
+  let laatste = null; try { laatste = localStorage.getItem('pvLaatsteBackup'); } catch (e) {}
+  if (!laatste) { el.innerHTML = 'Op dit apparaat nog geen backup gedownload.'; el.style.color = '#888'; return; }
+  const d = new Date(laatste), dagen = Math.floor((Date.now() - d.getTime()) / 86400000);
+  el.textContent = 'Laatste download op dit apparaat: ' + d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }) + (dagen > 0 ? ' (' + dagen + ' dagen geleden)' : ' (vandaag)');
+  el.style.color = dagen > 35 ? '#E07A00' : '#888';
+}
+async function backupTabel(tabel) {
+  let rijen = [], vanaf = 0, sorteer = '&order=id.asc';
+  while (true) {
+    let stuk;
+    try { stuk = await sbFetch('GET', tabel + '?select=*' + sorteer + '&limit=1000&offset=' + vanaf); }
+    catch (e) {
+      if (sorteer && /42703|column/i.test(e.message)) { sorteer = ''; rijen = []; vanaf = 0; continue; }
+      throw e;
+    }
+    rijen = rijen.concat(stuk || []);
+    if (!stuk || stuk.length < 1000) break;
+    vanaf += 1000;
+  }
+  return rijen;
+}
+async function downloadBackup() {
+  const knop = document.getElementById('backup-knop'), status = document.getElementById('backup-status');
+  knop.disabled = true;
+  const tabellen = {}, aantallen = {}, overgeslagen = [];
+  try {
+    for (let i = 0; i < BACKUP_TABELLEN.length; i++) {
+      const t = BACKUP_TABELLEN[i];
+      status.style.color = '#888'; status.textContent = 'Ophalen: ' + t + '…';
+      try { tabellen[t] = await backupTabel(t); aantallen[t] = tabellen[t].length; }
+      catch (e) { overgeslagen.push(t); }
+    }
+    if (!tabellen.klanten || !tabellen.klanten.length) throw new Error('de klanten konden niet worden opgehaald');
+    const nu = new Date();
+    const inhoud = { info: { gemaakt: nu.toISOString(), bron: 'app', app_versie: APP_VERSIE, aantallen: aantallen, overgeslagen: overgeslagen }, tabellen: tabellen };
+    const naam = 'parketvloer-backup-' + agendaISO(nu) + '.json';
+    const blob = new Blob([JSON.stringify(inhoud, null, 1)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = naam; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    try { localStorage.setItem('pvLaatsteBackup', nu.toISOString()); } catch (e) {}
+    toonBackupStatus();
+    const totaal = Object.keys(aantallen).map(t => aantallen[t] + ' ' + t.replace(/_/g, ' ')).join(', ');
+    toast('Backup gedownload: ' + naam, 4000);
+    status.innerHTML = '✓ ' + escapeHtml(naam) + ' (' + Math.max(1, Math.round(blob.size / 1024)) + ' kB) — ' + escapeHtml(totaal) + (overgeslagen.length ? '<br>Niet opgehaald: ' + escapeHtml(overgeslagen.join(', ')) : '');
+    status.style.color = '';
+  } catch (e) {
+    status.style.color = '#E24B4A'; status.textContent = 'Backup mislukt: ' + e.message;
+  } finally { knop.disabled = false; }
+}
+if (document.readyState !== 'loading') toonBackupStatus(); else document.addEventListener('DOMContentLoaded', toonBackupStatus);
+
 // --- Afspraak: ingevulde NAW-gegevens overnemen als nieuwe klant ---
 function updateAfspraakNkKnop() {
   const knop = document.getElementById('afspraak-nk-knop'); if (!knop) return;
@@ -3571,7 +3634,7 @@ sbFetch = async function(method, path, body) {
 };
 
 // --- Versienummer van de app. Bij elke nieuwe versie hier ophogen. ---
-const APP_VERSIE = '146';
+const APP_VERSIE = '147';
 const APP_VERSIE_DATUM = '3 december 2026';
 function toonAppVersie() {
   document.querySelectorAll('.app-versie').forEach(el => { el.textContent = APP_VERSIE; });
