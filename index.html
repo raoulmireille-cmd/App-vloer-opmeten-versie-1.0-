@@ -718,6 +718,11 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
       <div class="field"><label>Lang gat vanaf (uren)</label><input type="text" id="rit-gat" inputmode="decimal" placeholder="2,5" /></div>
       <div class="field"><label>Avondafspraak vanaf</label><input type="time" id="rit-avond" /></div>
     </div>
+    <div class="grid2" style="margin-top:8px;">
+      <div class="field"><label>Auto: merk</label><input type="text" id="rit-merk" /></div>
+      <div class="field"><label>Type</label><input type="text" id="rit-type" /></div>
+    </div>
+    <div class="field" style="margin-top:8px;"><label>Kenteken</label><input type="text" id="rit-kenteken" style="text-transform:uppercase;" /></div>
     <div style="font-size:12px;color:#888;margin-top:6px;">Bij een avondafspraak gaat de app ervan uit dat je tussendoor thuis was. Bij een lang gat vraagt de app het je.</div>
     <button type="button" class="btn btn-primary" style="margin-top:10px;" onclick="bewaarRitInstellingen()">Opslaan</button>
   </details>
@@ -741,10 +746,11 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
   <div class="card">
     <p class="section-title">Exporteren naar Excel</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-      <select id="rit-export-maand" style="flex:1;min-width:160px;"></select>
-      <button type="button" class="btn btn-primary" id="rit-export-knop" onclick="exporteerRitten()">⬇ Exporteer maand</button>
+      <select id="rit-export-soort" onchange="vulExportMaanden()" style="flex:0 0 auto;width:auto;"><option value="maand">Per maand</option><option value="kwartaal">Per kwartaal</option><option value="jaar">Per jaar</option></select>
+      <select id="rit-export-periode" style="flex:1;min-width:160px;"></select>
+      <button type="button" class="btn btn-primary" id="rit-export-knop" onclick="exporteerRitten()">⬇ Exporteer</button>
     </div>
-    <div class="rit-hint">Alleen goedgekeurde dagen komen in de export.</div>
+    <div class="rit-hint">Zelfde opmaak als je eigen Rittenregistratie: per maand een tabblad. Bij kwartaal en jaar komt er een tabblad Overzicht bij. Alleen goedgekeurde dagen komen in de export.</div>
   </div>
 </div>
 
@@ -3654,7 +3660,7 @@ openAfspraakForm = function (id, keerDatum) {
 
 // ================= RITTENREGISTRATIE =================
 // Voorstellen worden afgeleid uit de agenda; pas na "Goedkeuren" komen ze in de tabel ritten.
-const RIT_STANDAARD = { thuisadres: '', wie: 'Raoul', hoe_gereden: 'gebruikelijk', gat_uren: '2.5', avond_vanaf: '17:00' };
+const RIT_STANDAARD = { thuisadres: '', wie: 'Raoul', hoe_gereden: 'gebruikelijk', gat_uren: '2.5', avond_vanaf: '17:00', auto_merk: 'Mercedes', auto_type: 'EQE SUV', kenteken: 'GVV-58-V' };
 const RIT_HOE = ['gebruikelijk', 'snelste weg', 'omgereden'];
 let ritInst = Object.assign({}, RIT_STANDAARD);
 let ritWeekStart = agendaWeekStart(new Date());
@@ -3756,6 +3762,7 @@ function vulRitInstellingenForm() {
   sv('rit-hoe', ritInst.hoe_gereden || 'gebruikelijk');
   sv('rit-gat', String(ritInst.gat_uren || '2.5').replace('.', ','));
   sv('rit-avond', ritInst.avond_vanaf || '17:00');
+  sv('rit-merk', ritInst.auto_merk || ''); sv('rit-type', ritInst.auto_type || ''); sv('rit-kenteken', ritInst.kenteken || '');
 }
 async function bewaarRitInstellingen() {
   const thuis = gv('rit-thuis').trim();
@@ -3766,6 +3773,9 @@ async function bewaarRitInstellingen() {
     await bewaarRitInstelling('hoe_gereden', gv('rit-hoe'));
     await bewaarRitInstelling('gat_uren', String(ritGetal(gv('rit-gat')) || 2.5));
     await bewaarRitInstelling('avond_vanaf', gv('rit-avond') || '17:00');
+    await bewaarRitInstelling('auto_merk', gv('rit-merk').trim());
+    await bewaarRitInstelling('auto_type', gv('rit-type').trim());
+    await bewaarRitInstelling('kenteken', gv('rit-kenteken').trim().toUpperCase());
     ritVoorstellen = {};
     delete ritAdresCache[ritNorm(thuis)];
     try { await sbFetch('DELETE', 'adres_cache?adres=eq.' + encodeURIComponent(ritNorm(thuis))); } catch (e) {}
@@ -4189,67 +4199,174 @@ async function renderTeller() {
   }).join('') + '</table><div class="rit-hint">Verschil = gereden volgens de teller min geregistreerde ritten. Vul de stand in vóór je eerste rit van die dag.</div>';
 }
 
-// ---------- Export naar Excel ----------
+// ---------- Export naar Excel (opmaak zoals de eigen Rittenregistratie) ----------
+const RIT_MAANDEN_HOOFD = ['Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni', 'Juli', 'Augustus', 'September', 'Oktober', 'November', 'December'];
 function vulExportMaanden() {
-  const sel = document.getElementById('rit-export-maand'); if (!sel) return;
+  const soort = gv('rit-export-soort') || 'maand';
+  const sel = document.getElementById('rit-export-periode'); if (!sel) return;
   const nu = new Date(), opties = [];
-  for (let i = 0; i < 18; i++) {
-    const d = new Date(nu.getFullYear(), nu.getMonth() - i, 1);
-    opties.push('<option value="' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '">' + AGENDA_MAAND_NAMEN[d.getMonth()] + ' ' + d.getFullYear() + '</option>');
+  if (soort === 'maand') {
+    for (let i = 0; i < 24; i++) {
+      const d = new Date(nu.getFullYear(), nu.getMonth() - i, 1);
+      opties.push('<option value="' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + (d.getMonth() + 1) + '">' + RIT_MAANDEN_HOOFD[d.getMonth()] + ' ' + d.getFullYear() + '</option>');
+    }
+  } else if (soort === 'kwartaal') {
+    let j = nu.getFullYear(), k = Math.floor(nu.getMonth() / 3) + 1;
+    for (let i = 0; i < 8; i++) {
+      opties.push('<option value="' + j + '-' + ((k - 1) * 3 + 1) + '-' + (k * 3) + '">Kwartaal ' + k + ' ' + j + ' (' + RIT_MAANDEN_HOOFD[(k - 1) * 3].slice(0, 3).toLowerCase() + '–' + RIT_MAANDEN_HOOFD[k * 3 - 1].slice(0, 3).toLowerCase() + ')</option>');
+      k--; if (k < 1) { k = 4; j--; }
+    }
+  } else {
+    for (let i = 0; i < 4; i++) { const j = nu.getFullYear() - i; opties.push('<option value="' + j + '-1-12">' + j + '</option>'); }
   }
   sel.innerHTML = opties.join('');
 }
-function laadXlsxBibliotheek() {
-  if (window.XLSX) return Promise.resolve();
+function laadExcelBibliotheek() {
+  if (window.ExcelJS) return Promise.resolve();
   return new Promise((ok, fout) => {
     const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
     s.onload = () => ok(); s.onerror = () => fout(new Error('Excel-onderdeel kon niet geladen worden (geen internet?)'));
     document.head.appendChild(s);
   });
 }
+// Adres kort, zoals in de eigen registratie: "Zwarteweg 66 Gouda" (zonder postcode); thuis: alleen de straat
+function ritExportAdres(adres, naam) {
+  const a = String(adres || '').trim();
+  if (naam === 'Thuis') {
+    const straat = a.split(',')[0].trim();
+    return straat.replace(/\s+\d+\s*[a-zA-Z]?(\s*-\s*\w+)?$/, '').trim() || straat;
+  }
+  const delen = a.split(',').map(x => x.trim()).filter(Boolean);
+  if (!delen.length) return naam || '';
+  const straat = delen[0];
+  const plaats = delen.slice(1).join(' ').replace(/\b\d{4}\s?[A-Za-z]{2}\b/, '').trim();
+  return (straat + (plaats ? ' ' + plaats : '')).trim();
+}
 async function exporteerRitten() {
-  const maand = gv('rit-export-maand'); if (!maand) return;
+  const waarde = gv('rit-export-periode'); if (!waarde) return;
+  const [jaar, vanM, totM] = waarde.split('-').map(Number);
+  const soort = gv('rit-export-soort') || 'maand';
+  const van = jaar + '-' + String(vanM).padStart(2, '0') + '-01';
+  const tot = agendaISO(new Date(jaar, totM, 0));
   ritEvCache = null;
-  const [j, m] = maand.split('-').map(Number);
-  const van = maand + '-01', tot = agendaISO(new Date(j, m, 0));
   const knop = document.getElementById('rit-export-knop'); knop.disabled = true;
   try {
-    await laadXlsxBibliotheek();
-    const rijen = await sbFetch('GET', 'ritten?select=*&datum=gte.' + van + '&datum=lte.' + tot + '&order=datum.asc,volgorde.asc');
-    const dagen = await sbFetch('GET', 'ritten_dagen?select=datum&datum=gte.' + van + '&datum=lte.' + tot);
+    await laadExcelBibliotheek();
+    const [rijen, dagen, standen] = await Promise.all([
+      sbFetch('GET', 'ritten?select=*&datum=gte.' + van + '&datum=lte.' + tot + '&order=datum.asc,volgorde.asc'),
+      sbFetch('GET', 'ritten_dagen?select=datum&datum=gte.' + van + '&datum=lte.' + tot),
+      sbFetch('GET', 'tellerstanden?select=*&datum=gte.' + van + '&datum=lte.' + tot + '&order=datum.asc')
+    ]);
     const goed = {}; (dagen || []).forEach(d => { goed[d.datum] = true; });
     let open = 0;
-    for (let d = agendaParse(van); agendaISO(d) <= tot && agendaISO(d) <= agendaISO(new Date()); d.setDate(d.getDate() + 1)) {
+    const vandaag = agendaISO(new Date());
+    for (let d = agendaParse(van); agendaISO(d) <= tot && agendaISO(d) <= vandaag; d.setDate(d.getDate() + 1)) {
       const iso = agendaISO(d); if (!goed[iso] && ritAgendaStops(iso).some(s => s.mee)) open++;
     }
-    if (open && !(await bevestig(open + ' dag' + (open === 1 ? '' : 'en') + ' in ' + AGENDA_MAAND_NAMEN[m - 1] + ' zijn nog niet goedgekeurd en komen niet in de export. Toch exporteren?'))) return;
-    const blad = ritExportBlad(rijen || [], j, m);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, blad, AGENDA_MAAND_NAMEN[m - 1].slice(0, 1).toUpperCase() + AGENDA_MAAND_NAMEN[m - 1].slice(1));
-    XLSX.writeFile(wb, 'Rittenregistratie ' + AGENDA_MAAND_NAMEN[m - 1] + ' ' + j + '.xlsx');
-    toast('Excel gemaakt');
+    if (open && !(await bevestig(open + ' dag' + (open === 1 ? '' : 'en') + ' in deze periode zijn nog niet goedgekeurd en komen niet in de export. Toch exporteren?'))) return;
+    const wb = new ExcelJS.Workbook();
+    wb.creator = 'Parket Specialist Gouda';
+    wb.calcProperties.fullCalcOnLoad = true;
+    const totalen = [];
+    for (let m = vanM; m <= totM; m++) {
+      const pre = jaar + '-' + String(m).padStart(2, '0') + '-';
+      const maandRijen = (rijen || []).filter(r => r.datum.indexOf(pre) === 0);
+      const maandStanden = (standen || []).filter(t => t.datum.indexOf(pre) === 0);
+      ritExportMaandBlad(wb, jaar, m, maandRijen, maandStanden);
+      totalen.push({ maand: RIT_MAANDEN_HOOFD[m - 1],
+        zak: maandRijen.filter(r => r.soort !== 'prive').reduce((s, r) => s + (Number(r.km) || 0), 0),
+        priv: maandRijen.filter(r => r.soort === 'prive').reduce((s, r) => s + (Number(r.km) || 0), 0) });
+    }
+    if (vanM !== totM) ritExportOverzicht(wb, jaar, totalen, soort === 'jaar' ? String(jaar) : 'Kwartaal ' + Math.ceil(vanM / 3) + ' ' + jaar);
+    const buf = await wb.xlsx.writeBuffer();
+    const naam = 'Rittenregistratie ' + (ritInst.wie || 'Raoul') + ' ' + (soort === 'maand' ? RIT_MAANDEN_HOOFD[vanM - 1].toLowerCase() + ' ' + jaar : soort === 'kwartaal' ? 'Q' + Math.ceil(vanM / 3) + ' ' + jaar : jaar) + '.xlsx';
+    const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    const a = document.createElement('a'); a.href = url; a.download = naam; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast('Excel gemaakt: ' + naam, 4000);
   } catch (e) { toast('Export mislukt: ' + e.message, 5000); }
   finally { knop.disabled = false; }
 }
-// Opbouw van het Excel-blad (voorlopige opmaak; wordt gelijkgetrokken met je eigen Rittenregistratie)
-function ritExportBlad(rijen, jaar, maand) {
-  const kop = ['Datum', 'Dag', 'Van', 'Naar', 'Doel / klant', 'Km', 'Zakelijk / privé', 'Hoe gereden'];
-  const data = [['Rittenregistratie ' + AGENDA_MAAND_NAMEN[maand - 1] + ' ' + jaar], [], kop];
-  let zak = 0, priv = 0;
-  rijen.forEach(r => {
-    const d = agendaParse(r.datum);
-    const km = Number(r.km) || 0;
-    if (r.soort === 'prive') priv += km; else zak += km;
-    data.push([d, agendaDagNaam(d), (r.van_naam && r.van_naam !== 'Thuis' ? r.van_naam + ', ' : (r.van_naam === 'Thuis' ? 'Thuis, ' : '')) + (r.van || ''),
-      (r.naar_naam && r.naar_naam !== 'Thuis' ? r.naar_naam + ', ' : (r.naar_naam === 'Thuis' ? 'Thuis, ' : '')) + (r.naar || ''),
-      r.opmerking || '', km, r.soort === 'prive' ? 'privé' : 'zakelijk', r.hoe_gereden || '']);
+function ritExportMaandBlad(wb, jaar, maand, rijen, standen) {
+  const ws = wb.addWorksheet(RIT_MAANDEN_HOOFD[maand - 1], { pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 } });
+  const dun = { style: 'thin' }, rand = { top: dun, left: dun, bottom: dun, right: dun };
+  const grijs = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE7E6E6' } };
+  const lichtgrijs = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2F2F2' } };
+  [17.5, 17.5, 21.2, 20.2, 20.2, 34.8, 28.5, 17.5, 15].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+  // Titel
+  ws.mergeCells('A1:H1');
+  const t = ws.getCell('A1'); t.value = 'Parket Specialist Gouda ' + jaar; t.font = { name: 'Calibri', size: 14, bold: true }; t.fill = grijs; t.border = rand; t.alignment = { horizontal: 'left', vertical: 'middle' };
+  ws.getRow(1).height = 18.75;
+  // Auto
+  [['A7:B7', 'A7', 'Merk', 'A8:B8', 'A8', ritInst.auto_merk], ['C7:D7', 'C7', 'Type', 'C8:D8', 'C8', ritInst.auto_type], ['F7:G7', 'F7', 'Kenteken', 'F8:G8', 'F8', ritInst.kenteken]].forEach(([b1, c1, kop, b2, c2, waarde]) => {
+    ws.mergeCells(b1); ws.mergeCells(b2);
+    const k = ws.getCell(c1); k.value = kop; k.font = { name: 'Calibri', size: 11, bold: true }; k.fill = lichtgrijs; k.alignment = { horizontal: 'left' };
+    const v = ws.getCell(c2); v.value = waarde || ''; v.font = { name: 'Calibri', size: 11 }; v.alignment = { horizontal: 'left' };
+    [c1, String.fromCharCode(c1.charCodeAt(0) + 1) + c1.slice(1), c2, String.fromCharCode(c2.charCodeAt(0) + 1) + c2.slice(1)].forEach(c => { ws.getCell(c).border = rand; });
   });
-  data.push([], ['', '', '', '', 'Totaal zakelijk', Math.round(zak * 10) / 10], ['', '', '', '', 'Totaal privé', Math.round(priv * 10) / 10]);
-  const blad = XLSX.utils.aoa_to_sheet(data, { cellDates: true });
-  for (let r = 3; r < 3 + rijen.length; r++) { const c = blad[XLSX.utils.encode_cell({ r: r, c: 0 })]; if (c) c.z = 'dd-mm-yyyy'; const k = blad[XLSX.utils.encode_cell({ r: r, c: 5 })]; if (k) k.z = '0.0'; }
-  blad['!cols'] = [{ wch: 11 }, { wch: 10 }, { wch: 38 }, { wch: 38 }, { wch: 28 }, { wch: 7 }, { wch: 14 }, { wch: 14 }];
-  return blad;
+  // Kolomkoppen
+  const koppen = ['Datum', 'Werktijd', 'Begin kilometerstand', 'Eind kilometerstand', 'Aantal km', 'Adres van vertrek', 'Adres van aankomst', 'Zakelijk/privé ', 'Hoe gereden'];
+  const kopRij = ws.getRow(11); kopRij.height = 30;
+  koppen.forEach((k, i) => { const c = kopRij.getCell(i + 1); c.value = k; c.font = { name: 'Calibri', size: 11, bold: true }; c.fill = grijs; c.border = rand; c.alignment = { vertical: 'middle', wrapText: true }; });
+  // Ritten
+  const standOpDag = {}; standen.forEach(s => { standOpDag[s.datum] = s.stand; });
+  let r = 12, vorigeDatum = null;
+  rijen.forEach(rit => {
+    const d = agendaParse(rit.datum);
+    const rij = ws.getRow(r);
+    const eersteVanDag = rit.datum !== vorigeDatum;
+    rij.getCell(1).value = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    rij.getCell(1).numFmt = 'd-mmm';
+    rij.getCell(2).numFmt = 'h:mm'; rij.getCell(2).alignment = { horizontal: 'right' };
+    if (eersteVanDag && standOpDag[rit.datum] != null) { rij.getCell(3).value = Number(standOpDag[rit.datum]); }
+    rij.getCell(3).numFmt = '0';
+    rij.getCell(4).numFmt = '0';
+    rij.getCell(5).value = Number(rit.km) || 0;
+    rij.getCell(6).value = ritExportAdres(rit.van, rit.van_naam);
+    rij.getCell(7).value = ritExportAdres(rit.naar, rit.naar_naam);
+    rij.getCell(8).value = rit.soort === 'prive' ? 'Privé' : 'Zakelijk';
+    rij.getCell(9).value = rit.hoe_gereden || '';
+    for (let c = 1; c <= 9; c++) { rij.getCell(c).border = rand; rij.getCell(c).font = { name: 'Calibri', size: 11 }; }
+    vorigeDatum = rit.datum; r++;
+  });
+  if (!rijen.length) { const rij = ws.getRow(12); for (let c = 1; c <= 9; c++) rij.getCell(c).border = rand; r = 13; }
+  // Totaal
+  const totaalRij = ws.getRow(r + 2);
+  totaalRij.getCell(4).value = 'Totaal'; totaalRij.getCell(4).font = { name: 'Calibri', size: 11, bold: true };
+  const som = Math.round(rijen.reduce((s, x) => s + (Number(x.km) || 0), 0) * 10) / 10;
+  totaalRij.getCell(5).value = { formula: 'SUM(E12:E' + Math.max(12, r - 1) + ')', result: som };
+  totaalRij.getCell(5).border = rand; totaalRij.getCell(5).font = { name: 'Calibri', size: 11, bold: true };
+  if (rijen.some(x => x.soort === 'prive')) {
+    const zak = ws.getRow(r + 3), priv = ws.getRow(r + 4);
+    zak.getCell(4).value = 'waarvan zakelijk'; zak.getCell(5).value = { formula: 'SUMIF(H12:H' + (r - 1) + ',"Zakelijk",E12:E' + (r - 1) + ')' };
+    priv.getCell(4).value = 'waarvan privé'; priv.getCell(5).value = { formula: 'SUMIF(H12:H' + (r - 1) + ',"Privé",E12:E' + (r - 1) + ')' };
+  }
+  ws.views = [{ state: 'frozen', ySplit: 11 }];
+  ws.pageSetup.printTitlesRow = '11:11';
+}
+function ritExportOverzicht(wb, jaar, totalen, titel) {
+  const ws = wb.addWorksheet('Overzicht');
+  const dun = { style: 'thin' }, rand = { top: dun, left: dun, bottom: dun, right: dun };
+  const grijs = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE7E6E6' } };
+  [18, 16, 16, 16].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+  ws.mergeCells('A1:D1');
+  const t = ws.getCell('A1'); t.value = 'Parket Specialist Gouda — ritten ' + titel; t.font = { name: 'Calibri', size: 14, bold: true }; t.fill = grijs; t.border = rand;
+  const kop = ws.getRow(3);
+  ['Maand', 'Zakelijk km', 'Privé km', 'Totaal km'].forEach((k, i) => { const c = kop.getCell(i + 1); c.value = k; c.font = { bold: true }; c.fill = grijs; c.border = rand; });
+  totalen.forEach((x, i) => {
+    const rij = ws.getRow(4 + i);
+    rij.getCell(1).value = x.maand;
+    rij.getCell(2).value = Math.round(x.zak * 10) / 10;
+    rij.getCell(3).value = Math.round(x.priv * 10) / 10;
+    rij.getCell(4).value = { formula: 'B' + (4 + i) + '+C' + (4 + i), result: Math.round((x.zak + x.priv) * 10) / 10 };
+    for (let c = 1; c <= 4; c++) { rij.getCell(c).border = rand; if (c > 1) rij.getCell(c).numFmt = '0.0'; }
+  });
+  const e = 4 + totalen.length;
+  const tr = ws.getRow(e);
+  tr.getCell(1).value = 'Totaal';
+  ['B', 'C', 'D'].forEach((k, i) => { tr.getCell(i + 2).value = { formula: 'SUM(' + k + '4:' + k + (e - 1) + ')' }; tr.getCell(i + 2).numFmt = '0.0'; });
+  for (let c = 1; c <= 4; c++) { tr.getCell(c).font = { bold: true }; tr.getCell(c).border = rand; }
 }
 
 // --- Afspraak: ingevulde NAW-gegevens overnemen als nieuwe klant ---
@@ -4497,7 +4614,7 @@ sbFetch = async function(method, path, body) {
 };
 
 // --- Versienummer van de app. Bij elke nieuwe versie hier ophogen. ---
-const APP_VERSIE = '150';
+const APP_VERSIE = '151';
 const APP_VERSIE_DATUM = '3 december 2026';
 function toonAppVersie() {
   document.querySelectorAll('.app-versie').forEach(el => { el.textContent = APP_VERSIE; });
