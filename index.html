@@ -438,6 +438,9 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
 .rit-stop-adres input{ flex:1; min-width:0; font-size:13px; padding:6px 8px; }
 .rit-stop-adres input.rit-leeg{ border-color:#e0a030; background:#fff8ec; }
 .rit-stop-adres button{ border:1px solid #ddd; background:var(--paper); color:inherit; border-radius:6px; width:30px; cursor:pointer; }
+.rit-gevonden{ font-size:12px; color:#0f6e5b; margin-top:3px; }
+.rit-gevonden.let{ color:#b26a00; font-weight:600; }
+.rit-stop.thuis .rit-gevonden{ margin-left:24px; }
 .rit-tag{ background:#eee; border-radius:10px; padding:1px 6px; font-size:11px; color:#777; }
 .rit-naarhuis{ display:flex; align-items:center; gap:6px; font-size:13px; color:#888; margin-top:6px; cursor:pointer; }
 .rit-naarhuis.let{ color:#b26a00; font-weight:600; }
@@ -3716,7 +3719,7 @@ async function laadRitCaches() {
     ]);
     ritRouteCache = {};
     (routes || []).forEach(r => { ritRouteCache[r.van + '|' + r.naar] = { km: Number(r.km), bron: r.bron }; });
-    (adressen || []).forEach(a => { if (a.lat != null) ritAdresCache[a.adres] = { lat: a.lat, lon: a.lon }; });
+    (adressen || []).forEach(a => { if (a.lat != null) ritAdresCache[a.adres] = { lat: a.lat, lon: a.lon, weergave: a.weergave || '' }; });
     tellerData = teller || [];
   } catch (e) { /* tabellen nog niet aangemaakt */ }
 }
@@ -3736,6 +3739,7 @@ async function openRitten() {
   }
   vulRitInstellingenForm();
   if (!ritInst.thuisadres) document.getElementById('rit-inst').open = true;
+  else { const t = ritAdresCache[ritNorm(ritInst.thuisadres)]; document.getElementById('rit-thuis-check').textContent = t && t.weergave ? '✓ Gevonden: ' + t.weergave : ''; }
   renderRitWeek(); renderTeller(); vulExportMaanden();
 }
 async function ritWeekStap(n) {
@@ -3763,8 +3767,10 @@ async function bewaarRitInstellingen() {
     await bewaarRitInstelling('gat_uren', String(ritGetal(gv('rit-gat')) || 2.5));
     await bewaarRitInstelling('avond_vanaf', gv('rit-avond') || '17:00');
     ritVoorstellen = {};
+    delete ritAdresCache[ritNorm(thuis)];
+    try { await sbFetch('DELETE', 'adres_cache?adres=eq.' + encodeURIComponent(ritNorm(thuis))); } catch (e) {}
     const gevonden = await ritGeocode(thuis);
-    document.getElementById('rit-thuis-check').textContent = gevonden ? '✓ Adres gevonden' : '⚠ Adres niet gevonden — controleer straat, nummer en plaats';
+    document.getElementById('rit-thuis-check').textContent = gevonden ? '✓ Gevonden: ' + (gevonden.weergave || thuis) : '⚠ Adres niet gevonden — controleer straat, nummer en plaats';
     document.getElementById('rit-inst').open = !gevonden;
     toast('Instellingen opgeslagen');
     renderRitWeek();
@@ -3776,15 +3782,28 @@ async function ritGeocode(adres) {
   const sleutel = ritNorm(adres);
   if (!sleutel) return null;
   if (ritAdresCache[sleutel]) return ritAdresCache[sleutel].fout ? null : ritAdresCache[sleutel];
-  const zoek = async fq => {
-    const url = PDOK_URL + '/free?q=' + encodeURIComponent(adres) + (fq ? '&fq=' + encodeURIComponent(fq) : '') + '&rows=1&fl=weergavenaam,centroide_ll';
+  // Voorkeur voor adressen in de buurt (rond thuis, anders rond Gouda)
+  const thuisP = ritAdresCache[ritNorm(ritInst.thuisadres)];
+  const bij = thuisP && thuisP.lat ? '&lat=' + thuisP.lat + '&lon=' + thuisP.lon : '&lat=52.011&lon=4.711';
+  const pc = (String(adres).toUpperCase().match(/\b(\d{4})\s?([A-Z]{2})\b/) || []);
+  const zoek = async fqs => {
+    const url = PDOK_URL + '/free?q=' + encodeURIComponent(adres) + fqs.map(f => '&fq=' + encodeURIComponent(f)).join('') + bij + '&rows=5&fl=weergavenaam,centroide_ll,woonplaatsnaam';
     const res = await fetch(url); if (!res.ok) throw new Error('PDOK ' + res.status);
-    const d = ((await res.json()).response || {}).docs || [];
-    const m = d[0] && String(d[0].centroide_ll || '').match(/POINT\(([-\d.]+) ([-\d.]+)\)/);
-    return m ? { lon: Number(m[1]), lat: Number(m[2]), weergave: d[0].weergavenaam } : null;
+    let docs = ((await res.json()).response || {}).docs || [];
+    // Staat er een plaatsnaam in het adres? Dan moet het gevonden adres in die plaats liggen
+    const tekst = ' ' + String(adres).toLowerCase().replace(/[^a-z\u00C0-\u017F0-9]+/g, ' ') + ' ';
+    const metPlaats = docs.filter(d => d.woonplaatsnaam && tekst.indexOf(' ' + String(d.woonplaatsnaam).toLowerCase().replace(/[^a-z\u00C0-\u017F0-9]+/g, ' ').trim() + ' ') >= 0);
+    if (metPlaats.length) docs = metPlaats;
+    const d = docs[0];
+    const m = d && String(d.centroide_ll || '').match(/POINT\(([-\d.]+) ([-\d.]+)\)/);
+    return m ? { lon: Number(m[1]), lat: Number(m[2]), weergave: d.weergavenaam } : null;
   };
   let p = null;
-  try { p = (await zoek('type:adres')) || (await zoek('')); } catch (e) { return null; }
+  try {
+    if (pc[1]) p = await zoek(['type:adres', 'postcode:' + pc[1] + pc[2]]);
+    if (!p) p = await zoek(['type:adres']);
+    if (!p) p = await zoek([]);
+  } catch (e) { return null; }
   if (!p) { ritAdresCache[sleutel] = { fout: true }; return null; }
   ritAdresCache[sleutel] = p;
   try { await sbFetch('POST', 'adres_cache', { adres: sleutel, lat: p.lat, lon: p.lon, weergave: p.weergave }); } catch (e) {}
@@ -3863,7 +3882,7 @@ function ritVoorstel(iso) {
     const legs = {};
     // Bij een eerder goedgekeurde dag: km, soort en "hoe gereden" overnemen
     ritRittenData.filter(r => r.datum === iso).forEach(r => {
-      legs['@' + ritNorm(r.van) + '|' + ritNorm(r.naar)] = { km: r.km != null ? Number(r.km) : null, soort: r.soort, hoe: r.hoe_gereden, handmatig: true };
+      legs['@' + ritNorm(r.van) + '|' + ritNorm(r.naar)] = { km: r.km != null ? Number(r.km) : null, berekend: r.km_berekend != null ? Number(r.km_berekend) : null, soort: r.soort, hoe: r.hoe_gereden, handmatig: false };
     });
     ritVoorstellen[iso] = { stops: stops, legs: legs };
   }
@@ -3960,7 +3979,7 @@ function renderRitDag(iso) {
   const legs = ritLegs(iso);
   let html = '';
   const vertrek = ritInst.thuisadres ? escapeHtml(ritInst.thuisadres) : '<i>thuisadres nog niet ingevuld</i>';
-  html += '<div class="rit-stop thuis">🏠 <b>Vertrek thuis</b> <small>' + vertrek + '</small></div>';
+  html += '<div class="rit-stop thuis">🏠 <b>Vertrek thuis</b> <small>' + vertrek + '</small>' + ritGevondenHtml(ritInst.thuisadres) + '</div>';
   let legIndex = 0;
   const actief = v.stops.filter(s => s.mee);
   const legHtml = l => {
@@ -3973,7 +3992,8 @@ function renderRitDag(iso) {
       + '<select onchange="ritLegWijzig(\'' + iso + '\',\'' + l.sleutel + '\',\'soort\',this.value)"><option value="zakelijk"' + (i.soort !== 'prive' ? ' selected' : '') + '>Zakelijk</option><option value="prive"' + (i.soort === 'prive' ? ' selected' : '') + '>Privé</option></select>'
       + '<select onchange="ritLegWijzig(\'' + iso + '\',\'' + l.sleutel + '\',\'hoe\',this.value)">' + RIT_HOE.map(h => '<option' + (i.hoe === h ? ' selected' : '') + '>' + h + '</option>').join('') + '</select>'
       + '</div>' + (i.berekend != null && i.km != null && Math.abs(i.km - i.berekend) > 0.05 ? '<div class="rit-leg-hint">berekend: ' + ritKm(i.berekend) + ' km</div>' : '')
-      + (i.mislukt && i.km == null ? '<div class="rit-leg-hint let">Afstand niet gevonden — vul de km zelf in</div>' : '') + '</div>';
+      + (i.mislukt && i.km == null ? '<div class="rit-leg-hint let">Afstand niet gevonden — vul de km zelf in</div>' : '')
+      + (i.km != null && i.km > 60 ? '<div class="rit-leg-hint let">⚠ Meer dan 60 km — klopt dit? Controleer het gevonden adres en klik zo nodig op ↻ Km opnieuw.</div>' : '') + '</div>';
   };
   v.stops.forEach((s, idx) => {
     if (s.mee) { while (legIndex < legs.length && legs[legIndex].naar !== s) { html += legHtml(legs[legIndex]); legIndex++; } if (legIndex < legs.length) { html += legHtml(legs[legIndex]); legIndex++; } }
@@ -3983,7 +4003,7 @@ function renderRitDag(iso) {
       + '<span><b>' + escapeHtml([tijd, s.titel].filter(Boolean).join(' ')) + '</b>' + (s.naam && s.naam !== s.titel ? ' — ' + escapeHtml(s.naam) : '') + (s.onbekend ? ' <small class="rit-tag">geen "wie gaat"</small>' : '') + (s.extra ? ' <small class="rit-tag">extra</small>' : '') + '</span></label>'
       + '<div class="rit-stop-adres"><input type="text" value="' + escapeHtml(s.adres || '') + '" placeholder="Adres ontbreekt — vul in (bijv. Industrieweg 5, Gouda)" onchange="ritStopWijzig(\'' + iso + '\',' + idx + ',\'adres\',this.value)" class="' + (s.mee && !s.adres ? 'rit-leeg' : '') + '" />'
       + '<button type="button" title="Omhoog" onclick="ritStopVerplaats(\'' + iso + '\',' + idx + ',-1)">↑</button><button type="button" title="Omlaag" onclick="ritStopVerplaats(\'' + iso + '\',' + idx + ',1)">↓</button>'
-      + (s.extra ? '<button type="button" title="Weghalen" onclick="ritStopWeg(\'' + iso + '\',' + idx + ')">✕</button>' : '') + '</div>';
+      + (s.extra ? '<button type="button" title="Weghalen" onclick="ritStopWeg(\'' + iso + '\',' + idx + ')">✕</button>' : '') + '</div>' + (s.mee ? ritGevondenHtml(s.adres) : '');
     const pos = actief.indexOf(s);
     if (s.mee && pos >= 0 && pos < actief.length - 1) {
       const gatTekst = s.gatMin != null && s.gatMin >= 60 ? Math.floor(s.gatMin / 60) + ' u ' + (s.gatMin % 60 ? (s.gatMin % 60) + ' min ' : '') + 'tot de volgende afspraak — ' : '';
@@ -4009,6 +4029,12 @@ function renderRitDag(iso) {
     + '<button type="button" class="btn btn-primary" onclick="ritGoedkeuren(\'' + iso + '\')">✓ Goedkeuren</button></div>'
     + '<div class="rit-hint">Aangepaste km worden onthouden voor die route (behalve bij "omgereden").</div>';
   el.innerHTML = html;
+}
+function ritGevondenHtml(adres) {
+  const c = ritAdresCache[ritNorm(adres)];
+  if (!adres || !c) return '';
+  if (c.fout) return '<div class="rit-gevonden let">⚠ Adres niet gevonden — controleer straat, nummer en plaats</div>';
+  return c.weergave ? '<div class="rit-gevonden">gevonden: ' + escapeHtml(c.weergave) + '</div>' : '';
 }
 function ritStopWijzig(iso, idx, veld, waarde) {
   const v = ritVoorstel(iso), s = v.stops[idx]; if (!s) return;
@@ -4047,11 +4073,27 @@ function ritLegWijzig(iso, sleutel, veld, waarde) {
   else info[veld] = waarde;
   renderRitDag(iso);
 }
-function ritOpnieuwBerekenen(iso) {
+async function ritOpnieuwBerekenen(iso) {
   const v = ritVoorstel(iso);
+  const legs = ritLegs(iso);
   Object.keys(v.legs).forEach(k => { v.legs[k].km = null; v.legs[k].berekend = null; v.legs[k].mislukt = false; v.legs[k].handmatig = false; });
-  // ook de onthouden afstanden van deze dag vergeten
-  ritLegs(iso).forEach(l => { const a = ritNorm(l.van.adres), b = ritNorm(l.naar.adres); if (ritRouteCache[a + '|' + b] && ritRouteCache[a + '|' + b].bron !== 'handmatig') delete ritRouteCache[a + '|' + b]; });
+  const adressen = {};
+  for (const l of legs) {
+    const a = ritNorm(l.van.adres), b = ritNorm(l.naar.adres);
+    adressen[a] = true; adressen[b] = true;
+    for (const [x, y] of [[a, b], [b, a]]) {
+      const c = ritRouteCache[x + '|' + y];
+      if (c && c.bron !== 'handmatig') {
+        delete ritRouteCache[x + '|' + y];
+        try { await sbFetch('DELETE', 'route_cache?van=eq.' + encodeURIComponent(x) + '&naar=eq.' + encodeURIComponent(y) + '&bron=neq.handmatig'); } catch (e) {}
+      }
+    }
+  }
+  for (const a of Object.keys(adressen)) {
+    if (!a) continue;
+    delete ritAdresCache[a];
+    try { await sbFetch('DELETE', 'adres_cache?adres=eq.' + encodeURIComponent(a)); } catch (e) {}
+  }
   renderRitDag(iso); ritBerekenAfstanden(iso);
 }
 function ritOpnieuwBewerken(iso) {
@@ -4066,6 +4108,8 @@ async function ritGoedkeuren(iso) {
   const zonderAdres = v.stops.filter(s => s.mee && !s.adres);
   if (zonderAdres.length) { toast('Vul eerst het adres in van: ' + zonderAdres.map(s => s.titel).join(', '), 4500); return; }
   if (legs.some(l => l.info.km == null)) { toast('Niet alle afstanden zijn bekend. Vul de ontbrekende km in.', 4500); return; }
+  const lang = legs.filter(l => l.info.km > 60);
+  if (lang.length && !(await bevestig(lang.length + ' rit' + (lang.length === 1 ? '' : 'ten') + ' van meer dan 60 km (' + lang.map(l => ritKm(l.info.km)).join(', ') + ' km). Klopt dat?'))) return;
   const rijen = legs.map((l, i) => ({
     datum: iso, volgorde: i + 1,
     van: l.van.adres, van_naam: l.van.id === 'thuis' ? 'Thuis' : (l.van.naam || l.van.titel),
@@ -4453,7 +4497,7 @@ sbFetch = async function(method, path, body) {
 };
 
 // --- Versienummer van de app. Bij elke nieuwe versie hier ophogen. ---
-const APP_VERSIE = '149';
+const APP_VERSIE = '150';
 const APP_VERSIE_DATUM = '3 december 2026';
 function toonAppVersie() {
   document.querySelectorAll('.app-versie').forEach(el => { el.textContent = APP_VERSIE; });
