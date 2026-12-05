@@ -401,6 +401,72 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
 [data-theme="dark"] .zoek-sub mark, [data-theme="dark"] .zoek-titel mark{ background:#5A3A1A; }
 .net-opgeslagen{ animation: netOpgeslagen 2.4s ease-out 1; position: relative; z-index: 3; }
 @keyframes netOpgeslagen { 0%,35% { box-shadow: 0 0 0 3px #B5651D, 0 4px 14px rgba(181,101,29,.35); } 100% { box-shadow: 0 0 0 0 rgba(181,101,29,0); } }
+.afspraak-check{ display:flex; align-items:center; gap:8px; font-size:14px; margin:0 0 8px; cursor:pointer; }
+.afspraak-check input{ width:18px; height:18px; }
+.afspraak-herhaal{ margin:0 0 10px; }
+.herhaal-dagen{ display:flex; gap:4px; flex-wrap:wrap; }
+.herhaal-dagen button{ flex:1; min-width:38px; padding:7px 0; border:1px solid #ddd; border-radius:8px; background:var(--paper); color:inherit; font:inherit; font-size:13px; cursor:pointer; }
+.herhaal-dagen button.actief{ background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+.herhaal-overslaan-rij{ display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:4px 8px; background:rgba(0,0,0,.04); border-radius:6px; margin-top:4px; }
+.herhaal-overslaan-rij button{ border:0; background:none; color:#c0392b; cursor:pointer; font-size:14px; }
+.rit-kop{ margin-bottom:10px; }
+.rit-inst summary{ cursor:pointer; font-weight:600; }
+.rit-weeknav{ display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+.rit-week-titel{ flex:1; text-align:center; font-weight:600; }
+.rit-dag{ border:1px solid #e6e6e6; border-radius:10px; margin-bottom:6px; overflow:hidden; }
+.rit-dag.vandaag{ border-color:var(--accent); }
+.rit-dag-kop{ display:flex; align-items:center; gap:10px; width:100%; padding:10px 12px; background:none; border:0; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.rit-dag-naam{ font-weight:600; min-width:86px; }
+.rit-dag-sub{ flex:1; font-size:13px; color:#888; }
+.rit-status{ font-size:12px; padding:3px 8px; border-radius:20px; background:#eee; color:#666; white-space:nowrap; }
+.rit-status.ok{ background:#e3f4ee; color:#0f6e5b; font-weight:600; }
+.rit-status.let{ background:#fff1dc; color:#b26a00; font-weight:600; }
+.rit-status.leeg{ background:none; color:#aaa; }
+.rit-dag-inhoud{ display:none; padding:0 12px 12px; }
+.rit-dag.open .rit-dag-inhoud{ display:block; }
+.rit-stop{ padding:8px 10px; border-radius:8px; background:rgba(0,0,0,.035); margin:4px 0; font-size:14px; }
+.rit-stop.thuis{ background:none; padding:4px 2px; }
+.rit-stop.uit{ opacity:.5; }
+.rit-stop-kop{ display:flex; gap:8px; align-items:flex-start; cursor:pointer; }
+.rit-stop-kop input{ width:18px; height:18px; margin-top:1px; flex:0 0 auto; }
+.rit-stop-adres{ display:flex; gap:4px; margin-top:6px; }
+.rit-stop-adres input{ flex:1; min-width:0; font-size:13px; padding:6px 8px; }
+.rit-stop-adres input.rit-leeg{ border-color:#e0a030; background:#fff8ec; }
+.rit-stop-adres button{ border:1px solid #ddd; background:var(--paper); color:inherit; border-radius:6px; width:30px; cursor:pointer; }
+.rit-tag{ background:#eee; border-radius:10px; padding:1px 6px; font-size:11px; color:#777; }
+.rit-naarhuis{ display:flex; align-items:center; gap:6px; font-size:13px; color:#888; margin-top:6px; cursor:pointer; }
+.rit-naarhuis.let{ color:#b26a00; font-weight:600; }
+.rit-leg{ margin:2px 0 2px 14px; padding:4px 0 4px 10px; border-left:2px dashed #cfd8d6; font-size:13px; }
+.rit-leg.vast{ border-left-style:solid; }
+.rit-leg-route{ color:#777; }
+.rit-leg-info{ font-weight:600; }
+.rit-leg-velden{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:3px; }
+.rit-leg-velden select{ font-size:13px !important; padding:4px 26px 4px 8px !important; width:auto !important; min-width:0; flex:0 0 auto; }
+.rit-km{ width:64px !important; text-align:right; padding:4px 6px !important; font-size:13px !important; }
+.rit-leg-hint{ font-size:12px; color:#999; }
+.rit-leg-hint.let{ color:#b26a00; }
+.rit-dagtotaal{ margin:10px 0 6px; font-size:14px; }
+.rit-extra{ margin:6px 0; font-size:14px; }
+.rit-extra summary{ cursor:pointer; color:var(--accent-dark); font-weight:600; }
+.rit-knoppen{ display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; margin-top:10px; }
+.rit-hint{ font-size:12px; color:#999; margin-top:6px; }
+.rit-weektotaal{ margin-top:10px; font-size:14px; }
+.rit-melding{ background:#fff6e0; border-radius:8px; padding:10px 12px; font-size:14px; margin-bottom:8px; }
+.rit-melding.fout{ background:#fdecea; }
+.teller-tabel{ width:100%; border-collapse:collapse; font-size:13px; }
+.teller-tabel th, .teller-tabel td{ padding:5px 4px; border-bottom:1px solid #eee; text-align:right; }
+.teller-tabel th:first-child, .teller-tabel td:first-child{ text-align:left; }
+.teller-tabel th{ color:#888; font-weight:600; }
+.teller-ok{ color:#0f6e5b; } .teller-let{ color:#c0392b; font-weight:600; }
+.teller-open{ font-size:11px; color:#b26a00; }
+.teller-weg{ border:0; background:none; color:#bbb; cursor:pointer; }
+[data-theme="dark"] .rit-dag{ border-color:#2B333D; }
+[data-theme="dark"] .rit-stop{ background:rgba(255,255,255,.04); }
+[data-theme="dark"] .rit-stop.thuis{ background:none; }
+[data-theme="dark"] .rit-melding{ background:#3a3020; } [data-theme="dark"] .rit-melding.fout{ background:#3a2222; }
+[data-theme="dark"] .rit-stop-adres input.rit-leeg{ background:#3a3020; }
+[data-theme="dark"] .herhaal-dagen button, [data-theme="dark"] .rit-stop-adres button{ border-color:#3A4552; }
+[data-theme="dark"] .teller-tabel th, [data-theme="dark"] .teller-tabel td{ border-color:#2B333D; }
 .afspraak-nk-link{ display:block; background:none; border:0; padding:6px 0 0; color:var(--accent-dark); font-size:13px; font-weight:600; cursor:pointer; text-align:left; }
 .afspraak-nk{ margin-top:8px; padding:10px 12px; border:1px solid #ddd; border-radius:10px; background:var(--paper); }
 [data-theme="dark"] .afspraak-nk{ border-color:#3A4552; }
@@ -618,7 +684,59 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
         <span>Overzicht</span>
       </button>
     </div>
+    <div class="start-rij-boven">
+      <button type="button" class="start-tegel" onclick="openRitten()">
+        <svg class="start-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h-1a1 1 0 0 1-1-1v-3.5l2.2-4.4A2 2 0 0 1 7 7h8.5a2 2 0 0 1 1.6.8L20 11.5h.5a1 1 0 0 1 1 1V16a1 1 0 0 1-1 1h-1"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5M4 11.5h16"/></svg>
+        <span>Ritten</span>
+      </button>
+    </div>
     <div style="text-align:center;font-size:12px;color:#999;margin-top:18px;">Versie <span class="app-versie"></span> · <span id="app-versie-datum"></span></div>
+  </div>
+</div>
+
+<!-- RITTEN (rittenregistratie leaseauto) -->
+<div class="panel" id="panel-ritten">
+  <div class="rit-kop">
+    <div><div class="winkel-titel">Ritten</div><div class="winkel-subtitel">Voorstellen uit de agenda. Loop ze na en keur ze goed.</div></div>
+  </div>
+  <details class="card rit-inst" id="rit-inst">
+    <summary>⚙️ Instellingen</summary>
+    <div class="field" style="margin-top:10px;"><label>Thuisadres (vertrek en terugkomst)</label><input type="text" id="rit-thuis" placeholder="Henk Bruintjesstraat …, Gouda" /><div id="rit-thuis-check" style="font-size:12px;color:#888;margin-top:4px;"></div></div>
+    <div class="grid2" style="margin-top:8px;">
+      <div class="field"><label>Ritten van</label><select id="rit-wie"></select></div>
+      <div class="field"><label>Standaard "hoe gereden"</label><select id="rit-hoe"><option>gebruikelijk</option><option>snelste weg</option><option>omgereden</option></select></div>
+    </div>
+    <div class="grid2" style="margin-top:8px;">
+      <div class="field"><label>Lang gat vanaf (uren)</label><input type="text" id="rit-gat" inputmode="decimal" placeholder="2,5" /></div>
+      <div class="field"><label>Avondafspraak vanaf</label><input type="time" id="rit-avond" /></div>
+    </div>
+    <div style="font-size:12px;color:#888;margin-top:6px;">Bij een avondafspraak gaat de app ervan uit dat je tussendoor thuis was. Bij een lang gat vraagt de app het je.</div>
+    <button type="button" class="btn btn-primary" style="margin-top:10px;" onclick="bewaarRitInstellingen()">Opslaan</button>
+  </details>
+  <div class="card">
+    <div class="rit-weeknav">
+      <button type="button" class="btn" onclick="ritWeekStap(-1)">‹</button>
+      <div id="rit-week-titel" class="rit-week-titel"></div>
+      <button type="button" class="btn" onclick="ritWeekStap(1)">›</button>
+    </div>
+    <div id="rit-week"></div>
+  </div>
+  <div class="card">
+    <p class="section-title">Kilometerstand</p>
+    <div class="grid2">
+      <div class="field"><label>Datum</label><input type="date" id="teller-datum" /></div>
+      <div class="field"><label>Stand (km)</label><input type="text" inputmode="numeric" id="teller-stand" placeholder="bijv. 48213" /></div>
+    </div>
+    <button type="button" class="btn btn-primary" style="margin-top:8px;" onclick="bewaarTellerstand()">Stand opslaan</button>
+    <div id="teller-lijst" style="margin-top:12px;"></div>
+  </div>
+  <div class="card">
+    <p class="section-title">Exporteren naar Excel</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <select id="rit-export-maand" style="flex:1;min-width:160px;"></select>
+      <button type="button" class="btn btn-primary" id="rit-export-knop" onclick="exporteerRitten()">⬇ Exporteer maand</button>
+    </div>
+    <div class="rit-hint">Alleen goedgekeurde dagen komen in de export.</div>
   </div>
 </div>
 
@@ -1842,6 +1960,23 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
       <div class="field"><label>Eind</label><input type="date" id="afspraak-einddatum" /></div>
       <div class="field afspraak-tijdveld"><label>Eindtijd (optioneel)</label><input type="time" id="afspraak-eindtijd" /></div>
     </div>
+    <div class="afspraak-herhaal">
+      <label class="afspraak-check"><input type="checkbox" id="afspraak-herhaal-aan" onchange="herhaalAanGewijzigd()" /> 🔁 Elke week herhalen</label>
+      <div id="afspraak-herhaal-opties" style="display:none;">
+        <div class="herhaal-dagen" id="afspraak-herhaal-dagen">
+          <button type="button" data-d="1" onclick="toggleHerhaalDag(1)">Ma</button><button type="button" data-d="2" onclick="toggleHerhaalDag(2)">Di</button><button type="button" data-d="3" onclick="toggleHerhaalDag(3)">Wo</button><button type="button" data-d="4" onclick="toggleHerhaalDag(4)">Do</button><button type="button" data-d="5" onclick="toggleHerhaalDag(5)">Vr</button><button type="button" data-d="6" onclick="toggleHerhaalDag(6)">Za</button><button type="button" data-d="7" onclick="toggleHerhaalDag(7)">Zo</button>
+        </div>
+        <div class="field" style="margin-top:8px;"><label>Herhalen t/m (leeg = doorlopend)</label><input type="date" id="afspraak-herhaal-tot" /></div>
+        <div class="field" style="margin-top:8px;"><label>Weken overslaan (vakantie)</label>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <input type="date" id="afspraak-overslaan-van" style="flex:1;min-width:120px;" /><span>t/m</span><input type="date" id="afspraak-overslaan-tot" style="flex:1;min-width:120px;" />
+            <button type="button" class="btn" onclick="voegOverslaanToe()">+</button>
+          </div>
+          <div id="afspraak-overslaan-lijst" style="margin-top:6px;"></div>
+        </div>
+        <button type="button" class="btn" id="afspraak-keer-overslaan" style="display:none;margin-top:8px;" onclick="slaDezeKeerOver()">Alleen deze keer overslaan</button>
+      </div>
+    </div>
     <div class="field" style="margin-bottom:10px;"><label>Wie gaat? (optioneel)</label>
       <div class="toggle-btns" id="afspraak-wie" style="margin:0;">
         <button type="button" class="tbtn opt active" data-wie="" onclick="zetAfspraakWie('')"><span class="wie-bol" style="background:#7CB342;"></span>Algemeen</button>
@@ -1884,7 +2019,8 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
         <button type="button" class="btn btn-primary" id="afspraak-nk-opslaan" onclick="maakKlantVanAfspraak()">Klant aanmaken</button>
       </div>
     </div>
-    <div class="field" style="margin-bottom:14px;"><label>Notitie (optioneel)</label><textarea id="afspraak-notitie" placeholder="Extra toelichting..."></textarea></div>
+    <div class="field" style="margin-bottom:8px;"><label>Notitie (optioneel)</label><textarea id="afspraak-notitie" placeholder="Extra toelichting..."></textarea></div>
+    <label class="afspraak-check" style="margin-bottom:14px;"><input type="checkbox" id="afspraak-geen-rit" /> Geen rit (telt niet mee in de rittenregistratie)</label>
     <div class="confirm-btns">
       <button class="btn btn-danger" id="afspraak-verwijderen" style="display:none;margin-right:auto;" onclick="verwijderAfspraak()">Verwijderen</button>
       <button class="btn" onclick="sluitAfspraakForm()">Annuleren</button>
@@ -2536,7 +2672,7 @@ function renderVandaagOverzicht() {
   const vandaag = vandaagStr();
   kopEl.textContent = new Date().toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
 
-  const afsprakenVandaag = (afsprakenData || []).filter(a => a.datum === vandaag).sort((a,b) => (a.tijd||'') < (b.tijd||'') ? -1 : 1);
+  const afsprakenVandaag = (afsprakenData || []).filter(a => afspraakOpDag(a, vandaag)).sort((a,b) => (a.tijd||'') < (b.tijd||'') ? -1 : 1);
   const takenVandaag = takenData.filter(t => !t.klaar && t.datum && t.datum <= vandaag).sort((a,b) => (a.datum||'') < (b.datum||'') ? -1 : 1);
 
   afEl.innerHTML = afsprakenVandaag.length ? '<div class="vandaag-kop">Afspraken vandaag</div>' + afsprakenVandaag.map(a =>
@@ -3333,7 +3469,7 @@ async function wkAdresAanvullen() {
 }
 
 // --- Backup downloaden: alle tabellen als één JSON-bestand (zelfde opbouw als de server-backup) ---
-const BACKUP_TABELLEN = ['klanten', 'afspraken', 'taken', 'klant_emails', 'gebruikers', 'tarief_items', 'tarief_instellingen'];
+const BACKUP_TABELLEN = ['klanten', 'afspraken', 'taken', 'klant_emails', 'gebruikers', 'tarief_items', 'tarief_instellingen', 'ritten', 'ritten_dagen', 'tellerstanden', 'ritten_instellingen'];
 function toonBackupStatus() {
   const el = document.getElementById('backup-status'); if (!el) return;
   let laatste = null; try { laatste = localStorage.getItem('pvLaatsteBackup'); } catch (e) {}
@@ -3388,6 +3524,684 @@ async function downloadBackup() {
   } finally { knop.disabled = false; }
 }
 if (document.readyState !== 'loading') toonBackupStatus(); else document.addEventListener('DOMContentLoaded', toonBackupStatus);
+
+// ================= HERHAALAFSPRAKEN (bijv. Delft ma–wo, winkel za) =================
+// herhaal_dagen: '1,2,3' (1 = maandag … 7 = zondag), herhaal_tot: datum of leeg, herhaal_overslaan: [{van, tot}]
+const HERHAAL_DAGNAMEN = ['', 'Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
+function herhaalDagenSet(a) {
+  return String((a && a.herhaal_dagen) || '').split(',').map(Number).filter(n => n >= 1 && n <= 7);
+}
+function herhaalOverslaanLijst(a) {
+  let l = a ? a.herhaal_overslaan : null;
+  if (typeof l === 'string') { try { l = JSON.parse(l); } catch (e) { l = []; } }
+  return Array.isArray(l) ? l.filter(p => p && p.van) : [];
+}
+function isoWeekdag(iso) { const d = agendaParse(iso); return d ? ((d.getDay() + 6) % 7) + 1 : 0; }
+function herhaalOvergeslagen(a, iso) {
+  return herhaalOverslaanLijst(a).some(p => iso >= p.van && iso <= (p.tot || p.van));
+}
+// Alle datums waarop een herhaalafspraak valt (tot herhaal_tot, of maximaal 18 maanden vooruit)
+function afspraakHerhaalDatums(a) {
+  const dagen = herhaalDagenSet(a);
+  const start = agendaParse(a.datum);
+  if (!dagen.length || !start) return [];
+  const grens = new Date(); grens.setMonth(grens.getMonth() + 18);
+  let eind = a.herhaal_tot ? agendaParse(a.herhaal_tot) : null;
+  if (!eind || eind > grens) eind = grens;
+  const uit = [];
+  for (let d = new Date(start); d <= eind && uit.length < 1500; d.setDate(d.getDate() + 1)) {
+    const iso = agendaISO(d);
+    if (dagen.indexOf(((d.getDay() + 6) % 7) + 1) >= 0 && !herhaalOvergeslagen(a, iso)) uit.push(iso);
+  }
+  return uit;
+}
+// Valt deze afspraak (gewoon of herhalend) op deze dag?
+function afspraakOpDag(a, iso) {
+  if (!herhaalDagenSet(a).length) return a.datum === iso;
+  if (iso < a.datum || (a.herhaal_tot && iso > a.herhaal_tot)) return false;
+  return herhaalDagenSet(a).indexOf(isoWeekdag(iso)) >= 0 && !herhaalOvergeslagen(a, iso);
+}
+function herhaalOmschrijving(a) {
+  const d = herhaalDagenSet(a);
+  if (!d.length) return '';
+  return 'Elke ' + d.map(n => HERHAAL_DAGNAMEN[n].toLowerCase()).join(', ') + (a.herhaal_tot ? ' t/m ' + agendaKorteDag(a.herhaal_tot) : '');
+}
+
+// --- Formulier ---
+let afspraakHerhaalDagen = [];
+let afspraakOverslaan = [];
+let afspraakKeerDatum = null;
+function renderHerhaalUI() {
+  const aan = document.getElementById('afspraak-herhaal-aan').checked;
+  document.getElementById('afspraak-herhaal-opties').style.display = aan ? 'block' : 'none';
+  document.querySelectorAll('#afspraak-herhaal-dagen [data-d]').forEach(b => b.classList.toggle('actief', afspraakHerhaalDagen.indexOf(Number(b.getAttribute('data-d'))) >= 0));
+  const lijst = afspraakOverslaan.slice().sort((x, y) => x.van < y.van ? -1 : 1);
+  document.getElementById('afspraak-overslaan-lijst').innerHTML = lijst.length
+    ? lijst.map(p => '<div class="herhaal-overslaan-rij"><span>' + escapeHtml(agendaKorteDag(p.van) + (p.tot && p.tot !== p.van ? ' t/m ' + agendaKorteDag(p.tot) : '')) + '</span><button type="button" onclick="verwijderOverslaan(\'' + p.van + '\',\'' + (p.tot || p.van) + '\')" title="Weer laten doorgaan">✕</button></div>').join('')
+    : '<div style="font-size:13px;color:#999;">Geen weken overgeslagen.</div>';
+  const keer = document.getElementById('afspraak-keer-overslaan');
+  keer.style.display = (aan && afspraakBewerkId && afspraakKeerDatum) ? '' : 'none';
+  if (afspraakKeerDatum) keer.textContent = 'Alleen ' + agendaKorteDag(afspraakKeerDatum) + ' overslaan';
+}
+function herhaalAanGewijzigd() {
+  const aan = document.getElementById('afspraak-herhaal-aan').checked;
+  if (aan && !afspraakHerhaalDagen.length) {
+    const wd = isoWeekdag(gv('afspraak-datum'));
+    if (wd) afspraakHerhaalDagen = [wd];
+  }
+  renderHerhaalUI();
+}
+function toggleHerhaalDag(n) {
+  const i = afspraakHerhaalDagen.indexOf(n);
+  if (i >= 0) afspraakHerhaalDagen.splice(i, 1); else afspraakHerhaalDagen.push(n);
+  afspraakHerhaalDagen.sort();
+  renderHerhaalUI();
+}
+function voegOverslaanToe() {
+  const van = gv('afspraak-overslaan-van'), tot = gv('afspraak-overslaan-tot') || van;
+  if (!van) { toast('Kies een begindatum om over te slaan', 3000); return; }
+  if (tot < van) { toast('De einddatum ligt vóór de begindatum', 3000); return; }
+  afspraakOverslaan.push({ van: van, tot: tot });
+  sv('afspraak-overslaan-van', ''); sv('afspraak-overslaan-tot', '');
+  renderHerhaalUI();
+}
+function verwijderOverslaan(van, tot) {
+  afspraakOverslaan = afspraakOverslaan.filter(p => !(p.van === van && (p.tot || p.van) === tot));
+  renderHerhaalUI();
+}
+function resetHerhaalUI(a) {
+  const dagen = a ? herhaalDagenSet(a) : [];
+  afspraakHerhaalDagen = dagen.slice();
+  afspraakOverslaan = a ? herhaalOverslaanLijst(a).map(p => ({ van: p.van, tot: p.tot || p.van })) : [];
+  document.getElementById('afspraak-herhaal-aan').checked = dagen.length > 0;
+  sv('afspraak-herhaal-tot', (a && a.herhaal_tot) || '');
+  sv('afspraak-overslaan-van', ''); sv('afspraak-overslaan-tot', '');
+  document.getElementById('afspraak-geen-rit').checked = !!(a && a.geen_rit);
+  renderHerhaalUI();
+}
+function afspraakHerhaalWaarde() {
+  return document.getElementById('afspraak-herhaal-aan').checked && afspraakHerhaalDagen.length ? afspraakHerhaalDagen.join(',') : null;
+}
+async function slaDezeKeerOver() {
+  if (!afspraakBewerkId || !afspraakKeerDatum) return;
+  const a = afsprakenData.find(x => String(x.id) === String(afspraakBewerkId)); if (!a) return;
+  const lijst = herhaalOverslaanLijst(a).concat([{ van: afspraakKeerDatum, tot: afspraakKeerDatum }]);
+  try {
+    await sbFetch('PATCH', 'afspraken?id=eq.' + a.id, { herhaal_overslaan: lijst });
+    a.herhaal_overslaan = lijst;
+    sluitAfspraakForm(); renderAgenda();
+    toast(a.titel + ' op ' + agendaKorteDag(afspraakKeerDatum) + ' overgeslagen');
+  } catch (e) { toast('Fout: ' + e.message, 4000); }
+}
+
+const _nieuweAfspraakZonderHerhaal = nieuweAfspraak;
+nieuweAfspraak = function () { afspraakKeerDatum = null; _nieuweAfspraakZonderHerhaal.apply(this, arguments); resetHerhaalUI(null); };
+const _openAfspraakFormZonderHerhaal = openAfspraakForm;
+openAfspraakForm = function (id, keerDatum) {
+  afspraakKeerDatum = keerDatum || null;
+  _openAfspraakFormZonderHerhaal(id);
+  const a = afsprakenData.find(x => String(x.id) === String(id));
+  resetHerhaalUI(a || null);
+};
+
+// ================= RITTENREGISTRATIE =================
+// Voorstellen worden afgeleid uit de agenda; pas na "Goedkeuren" komen ze in de tabel ritten.
+const RIT_STANDAARD = { thuisadres: '', wie: 'Raoul', hoe_gereden: 'gebruikelijk', gat_uren: '2.5', avond_vanaf: '17:00' };
+const RIT_HOE = ['gebruikelijk', 'snelste weg', 'omgereden'];
+let ritInst = Object.assign({}, RIT_STANDAARD);
+let ritWeekStart = agendaWeekStart(new Date());
+let ritDagenData = {};        // datum → rij uit ritten_dagen
+let ritRittenData = [];       // goedgekeurde ritten (huidige week + omliggend)
+let ritRouteCache = {};       // 'van|naar' → { km, bron }
+let ritAdresCache = {};       // adres → { lat, lon } of { fout: true }
+let ritVoorstellen = {};      // datum → { stops: [...], legs: { sleutel: {...} } }
+let ritOpenDag = null;
+let tellerData = [];
+let ritGeladen = false;
+let ritEvCache = null;
+function ritEvents() { return ritEvCache || (ritEvCache = bouwAgendaEvents()); }
+
+function ritNorm(adres) { return String(adres || '').toLowerCase().replace(/\s*,\s*/g, ', ').replace(/\s+/g, ' ').trim(); }
+function ritKm(n) { return (n == null || n === '' || isNaN(n)) ? '' : (Math.round(Number(n) * 10) / 10).toFixed(1).replace('.', ','); }
+function ritGetal(t) { const n = parseFloat(String(t == null ? '' : t).replace(',', '.')); return isNaN(n) ? null : Math.round(n * 10) / 10; }
+function ritMinuten(t) { const m = String(t || '').match(/^(\d{1,2}):(\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
+function ritWeekNummer(d) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dag = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dag);
+  const jaarStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil(((t - jaarStart) / 86400000 + 1) / 7);
+}
+function klantAdresTekst(k) {
+  if (!k) return '';
+  const straat = [k.straat, k.huisnummer].filter(Boolean).join(' ').trim();
+  const rest = [formatPostcode(k.postcode || ''), k.plaats].filter(Boolean).join(' ').trim();
+  return [straat, rest].filter(Boolean).join(', ');
+}
+
+// ---------- Laden / instellingen ----------
+async function laadRitInstellingen() {
+  try {
+    const rijen = await sbFetch('GET', 'ritten_instellingen?select=*');
+    ritInst = Object.assign({}, RIT_STANDAARD);
+    (rijen || []).forEach(r => { ritInst[r.sleutel] = r.waarde; });
+  } catch (e) { /* tabel bestaat nog niet: standaardwaarden */ }
+}
+async function bewaarRitInstelling(sleutel, waarde) {
+  await sbFetch('DELETE', 'ritten_instellingen?sleutel=eq.' + encodeURIComponent(sleutel));
+  await sbFetch('POST', 'ritten_instellingen', { sleutel: sleutel, waarde: String(waarde == null ? '' : waarde) });
+  ritInst[sleutel] = String(waarde == null ? '' : waarde);
+}
+async function laadRitData() {
+  const van = agendaISO(new Date(ritWeekStart.getFullYear(), ritWeekStart.getMonth(), ritWeekStart.getDate() - 7));
+  const tot = agendaISO(new Date(ritWeekStart.getFullYear(), ritWeekStart.getMonth(), ritWeekStart.getDate() + 13));
+  const [ritten, dagen] = await Promise.all([
+    sbFetch('GET', 'ritten?select=*&datum=gte.' + van + '&datum=lte.' + tot + '&order=datum.asc,volgorde.asc'),
+    sbFetch('GET', 'ritten_dagen?select=*&datum=gte.' + van + '&datum=lte.' + tot)
+  ]);
+  ritRittenData = ritten || [];
+  ritDagenData = {};
+  (dagen || []).forEach(d => { ritDagenData[d.datum] = d; });
+}
+async function laadRitCaches() {
+  try {
+    const [routes, adressen, teller] = await Promise.all([
+      sbFetch('GET', 'route_cache?select=*'),
+      sbFetch('GET', 'adres_cache?select=*'),
+      sbFetch('GET', 'tellerstanden?select=*&order=datum.desc')
+    ]);
+    ritRouteCache = {};
+    (routes || []).forEach(r => { ritRouteCache[r.van + '|' + r.naar] = { km: Number(r.km), bron: r.bron }; });
+    (adressen || []).forEach(a => { if (a.lat != null) ritAdresCache[a.adres] = { lat: a.lat, lon: a.lon }; });
+    tellerData = teller || [];
+  } catch (e) { /* tabellen nog niet aangemaakt */ }
+}
+async function openRitten() {
+  switchTab('ritten');
+  const inhoud = document.getElementById('rit-week');
+  inhoud.innerHTML = '<div style="color:#888;padding:10px 0;">Laden…</div>';
+  try {
+    if (!(klantenData && klantenData.length)) await laadKlanten();
+    if (!(afsprakenData && afsprakenData.length)) afsprakenData = await sbFetch('GET', 'afspraken?select=*');
+    await Promise.all([laadRitInstellingen(), laadRitCaches()]);
+    await laadRitData();
+    ritGeladen = true;
+  } catch (e) {
+    inhoud.innerHTML = '<div class="rit-melding fout">Kon de ritten niet laden. Is <b>ritten.sql</b> al uitgevoerd in Supabase?<br><small>' + escapeHtml(e.message).slice(0, 200) + '</small></div>';
+    return;
+  }
+  vulRitInstellingenForm();
+  if (!ritInst.thuisadres) document.getElementById('rit-inst').open = true;
+  renderRitWeek(); renderTeller(); vulExportMaanden();
+}
+async function ritWeekStap(n) {
+  ritWeekStart = new Date(ritWeekStart.getFullYear(), ritWeekStart.getMonth(), ritWeekStart.getDate() + 7 * n);
+  ritOpenDag = null;
+  try { await laadRitData(); } catch (e) {}
+  renderRitWeek();
+}
+function vulRitInstellingenForm() {
+  sv('rit-thuis', ritInst.thuisadres || '');
+  const wieSel = document.getElementById('rit-wie');
+  wieSel.innerHTML = Object.keys(AGENDA_BEZOEKER_KLEUREN).map(n => '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>').join('');
+  sv('rit-wie', ritInst.wie || 'Raoul');
+  sv('rit-hoe', ritInst.hoe_gereden || 'gebruikelijk');
+  sv('rit-gat', String(ritInst.gat_uren || '2.5').replace('.', ','));
+  sv('rit-avond', ritInst.avond_vanaf || '17:00');
+}
+async function bewaarRitInstellingen() {
+  const thuis = gv('rit-thuis').trim();
+  if (!thuis) { toast('Vul je thuisadres in', 3000); return; }
+  try {
+    await bewaarRitInstelling('thuisadres', thuis);
+    await bewaarRitInstelling('wie', gv('rit-wie'));
+    await bewaarRitInstelling('hoe_gereden', gv('rit-hoe'));
+    await bewaarRitInstelling('gat_uren', String(ritGetal(gv('rit-gat')) || 2.5));
+    await bewaarRitInstelling('avond_vanaf', gv('rit-avond') || '17:00');
+    ritVoorstellen = {};
+    const gevonden = await ritGeocode(thuis);
+    document.getElementById('rit-thuis-check').textContent = gevonden ? '✓ Adres gevonden' : '⚠ Adres niet gevonden — controleer straat, nummer en plaats';
+    document.getElementById('rit-inst').open = !gevonden;
+    toast('Instellingen opgeslagen');
+    renderRitWeek();
+  } catch (e) { toast('Opslaan mislukt: ' + e.message, 5000); }
+}
+
+// ---------- Afstanden (PDOK + OSRM, met cache) ----------
+async function ritGeocode(adres) {
+  const sleutel = ritNorm(adres);
+  if (!sleutel) return null;
+  if (ritAdresCache[sleutel]) return ritAdresCache[sleutel].fout ? null : ritAdresCache[sleutel];
+  const zoek = async fq => {
+    const url = PDOK_URL + '/free?q=' + encodeURIComponent(adres) + (fq ? '&fq=' + encodeURIComponent(fq) : '') + '&rows=1&fl=weergavenaam,centroide_ll';
+    const res = await fetch(url); if (!res.ok) throw new Error('PDOK ' + res.status);
+    const d = ((await res.json()).response || {}).docs || [];
+    const m = d[0] && String(d[0].centroide_ll || '').match(/POINT\(([-\d.]+) ([-\d.]+)\)/);
+    return m ? { lon: Number(m[1]), lat: Number(m[2]), weergave: d[0].weergavenaam } : null;
+  };
+  let p = null;
+  try { p = (await zoek('type:adres')) || (await zoek('')); } catch (e) { return null; }
+  if (!p) { ritAdresCache[sleutel] = { fout: true }; return null; }
+  ritAdresCache[sleutel] = p;
+  try { await sbFetch('POST', 'adres_cache', { adres: sleutel, lat: p.lat, lon: p.lon, weergave: p.weergave }); } catch (e) {}
+  return p;
+}
+async function ritAfstand(van, naar) {
+  const a = ritNorm(van), b = ritNorm(naar);
+  if (!a || !b) return null;
+  if (a === b) return 0;
+  const c = ritRouteCache[a + '|' + b] || ritRouteCache[b + '|' + a];
+  if (c) return c.km;
+  const p = await ritGeocode(van), q = await ritGeocode(naar);
+  if (!p || !q) return null;
+  try {
+    const res = await fetch('https://router.project-osrm.org/route/v1/driving/' + p.lon + ',' + p.lat + ';' + q.lon + ',' + q.lat + '?overview=false');
+    if (!res.ok) return null;
+    const j = await res.json();
+    if (!j.routes || !j.routes[0]) return null;
+    const km = Math.round(j.routes[0].distance / 100) / 10;
+    ritRouteCache[a + '|' + b] = { km: km, bron: 'osrm' };
+    try { await sbFetch('POST', 'route_cache', { van: a, naar: b, km: km, bron: 'osrm' }); } catch (e) {}
+    return km;
+  } catch (e) { return null; }
+}
+async function ritOnthoudKm(van, naar, km) {
+  const a = ritNorm(van), b = ritNorm(naar);
+  if (!a || !b || a === b || km == null) return;
+  ritRouteCache[a + '|' + b] = { km: km, bron: 'handmatig' };
+  ritRouteCache[b + '|' + a] = { km: km, bron: 'handmatig' };
+  for (const [x, y] of [[a, b], [b, a]]) {
+    try {
+      await sbFetch('DELETE', 'route_cache?van=eq.' + encodeURIComponent(x) + '&naar=eq.' + encodeURIComponent(y));
+      await sbFetch('POST', 'route_cache', { van: x, naar: y, km: km, bron: 'handmatig' });
+    } catch (e) {}
+  }
+}
+
+// ---------- Voorstel per dag ----------
+function ritAgendaStops(iso) {
+  const wie = String(ritInst.wie || '').toLowerCase();
+  const stops = [];
+  agendaEventsOpDag(ritEvents(), iso).forEach(e => {
+    if (e.type === 'besteld') return;
+    let persoon = '';
+    let a = null;
+    if (e.bron === 'afspraak') {
+      a = afsprakenData.find(x => String(x.id) === String(e.id));
+      if (a && a.geen_rit) return;
+      persoon = e.bezoeker || '';
+    } else if (e.type === 'bezoek') persoon = e.bezoeker || '';
+    else if (e.type === 'legger') persoon = e.leggerNaam || '';
+    const mijn = !!persoon && wie && persoon.toLowerCase().indexOf(wie) >= 0;
+    if (persoon && !mijn) return;                      // afspraak van iemand anders
+    const klant = e.klantId ? (klantenData || []).find(k => String(k.id) === String(e.klantId)) : null;
+    stops.push({
+      id: 'st' + stops.length + (e.bron === 'afspraak' ? 'a' + e.id : 'k' + e.klantId + (e.type || '')),
+      titel: e.label, naam: e.klantNaam || '', tijd: e.tijd || '', eindtijd: e.eindtijd || '',
+      adres: e.adres || klantAdresTekst(klant), mee: mijn, onbekend: !persoon,
+      afspraakId: e.bron === 'afspraak' ? e.id : null, klantId: e.klantId || null, naarHuisNa: false
+    });
+  });
+  // Lang gat of avondafspraak → standaard tussendoor naar huis
+  const gat = (ritGetal(ritInst.gat_uren) || 2.5) * 60, avond = ritMinuten(ritInst.avond_vanaf) || 17 * 60;
+  for (let i = 0; i < stops.length - 1; i++) {
+    const eind = ritMinuten(stops[i].eindtijd) != null ? ritMinuten(stops[i].eindtijd) : (ritMinuten(stops[i].tijd) != null ? ritMinuten(stops[i].tijd) + 60 : null);
+    const start = ritMinuten(stops[i + 1].tijd);
+    if (eind == null || start == null) continue;
+    stops[i].gatMin = start - eind;
+    if (start >= avond && start - eind >= 60) stops[i].naarHuisNa = true;
+  }
+  return stops;
+}
+function ritVoorstel(iso) {
+  if (!ritVoorstellen[iso]) {
+    const stops = ritAgendaStops(iso);
+    const legs = {};
+    // Bij een eerder goedgekeurde dag: km, soort en "hoe gereden" overnemen
+    ritRittenData.filter(r => r.datum === iso).forEach(r => {
+      legs['@' + ritNorm(r.van) + '|' + ritNorm(r.naar)] = { km: r.km != null ? Number(r.km) : null, soort: r.soort, hoe: r.hoe_gereden, handmatig: true };
+    });
+    ritVoorstellen[iso] = { stops: stops, legs: legs };
+  }
+  return ritVoorstellen[iso];
+}
+// Maakt de lijst van ritten (van → naar) uit de aangevinkte stops
+function ritLegs(iso) {
+  const v = ritVoorstel(iso);
+  const thuis = { id: 'thuis', naam: 'Thuis', adres: ritInst.thuisadres || '' };
+  const actief = v.stops.filter(s => s.mee);
+  const legs = [];
+  if (!actief.length) return legs;
+  let vorige = thuis;
+  actief.forEach((s, i) => {
+    legs.push({ van: vorige, naar: s });
+    vorige = s;
+    if (s.naarHuisNa && i < actief.length - 1) { legs.push({ van: s, naar: thuis }); vorige = thuis; }
+  });
+  legs.push({ van: vorige, naar: thuis });
+  legs.forEach((l, i) => {
+    l.sleutel = l.van.id + '>' + l.naar.id;
+    const opgeslagen = v.legs[l.sleutel] || v.legs['@' + ritNorm(l.van.adres) + '|' + ritNorm(l.naar.adres)] || {};
+    v.legs[l.sleutel] = Object.assign({ km: null, berekend: null, soort: 'zakelijk', hoe: ritInst.hoe_gereden || 'gebruikelijk' }, opgeslagen, v.legs[l.sleutel] || {});
+    l.info = v.legs[l.sleutel];
+  });
+  return legs;
+}
+let ritBerekenTeller = 0;
+async function ritBerekenAfstanden(iso) {
+  const teller = ++ritBerekenTeller;
+  const legs = ritLegs(iso);
+  for (const l of legs) {
+    if (teller !== ritBerekenTeller) return;
+    if (l.info.km != null || !l.van.adres || !l.naar.adres) continue;
+    l.info.bezig = true;
+    const km = await ritAfstand(l.van.adres, l.naar.adres);
+    l.info.bezig = false;
+    if (km != null) { l.info.km = km; l.info.berekend = km; }
+    else l.info.mislukt = true;
+  }
+  if (ritOpenDag === iso) renderRitDag(iso);
+}
+
+// ---------- Weergave ----------
+function ritDagKm(iso) { return ritRittenData.filter(r => r.datum === iso).reduce((s, r) => s + (Number(r.km) || 0), 0); }
+function renderRitWeek() {
+  ritEvCache = null;
+  const el = document.getElementById('rit-week');
+  const ws = ritWeekStart, we = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + 6);
+  document.getElementById('rit-week-titel').textContent = 'Week ' + ritWeekNummer(ws) + ' · ' + ws.getDate() + ' ' + AGENDA_MAAND_NAMEN[ws.getMonth()].slice(0, 3) + ' – ' + we.getDate() + ' ' + AGENDA_MAAND_NAMEN[we.getMonth()].slice(0, 3) + ' ' + we.getFullYear();
+  const vandaag = agendaISO(new Date());
+  let html = '';
+  if (!ritInst.thuisadres) html += '<div class="rit-melding">Vul eerst je <b>thuisadres</b> in bij Instellingen hierboven. Daar beginnen en eindigen de ritten.</div>';
+  let weekZak = 0, weekPriv = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + i), iso = agendaISO(d);
+    const goed = !!ritDagenData[iso];
+    const stops = ritAgendaStops(iso);
+    const mijn = stops.filter(s => s.mee).length, onbekend = stops.filter(s => s.onbekend).length;
+    ritRittenData.filter(r => r.datum === iso).forEach(r => { if (r.soort === 'prive') weekPriv += Number(r.km) || 0; else weekZak += Number(r.km) || 0; });
+    let status;
+    if (goed) status = '<span class="rit-status ok">✓ ' + ritKm(ritDagKm(iso)) + ' km</span>';
+    else if (iso > vandaag) status = mijn ? '<span class="rit-status">gepland</span>' : '';
+    else if (mijn || onbekend) status = '<span class="rit-status let">nakijken</span>';
+    else status = '<span class="rit-status leeg">geen ritten</span>';
+    const sub = mijn ? mijn + ' afspra' + (mijn === 1 ? 'ak' : 'ken') : (onbekend ? onbekend + ' zonder "wie gaat"' : '');
+    html += '<div class="rit-dag' + (ritOpenDag === iso ? ' open' : '') + (iso === vandaag ? ' vandaag' : '') + '">'
+      + '<button type="button" class="rit-dag-kop" onclick="toggleRitDag(\'' + iso + '\')">'
+      + '<span class="rit-dag-naam">' + agendaDagNaam(d).slice(0, 2) + ' ' + d.getDate() + ' ' + AGENDA_MAAND_NAMEN[d.getMonth()].slice(0, 3) + '</span>'
+      + '<span class="rit-dag-sub">' + escapeHtml(sub) + '</span>' + status + '</button>'
+      + '<div class="rit-dag-inhoud" id="rit-dag-' + iso + '"></div></div>';
+  }
+  html += '<div class="rit-weektotaal">Week: <b>' + ritKm(weekZak) + ' km zakelijk</b>' + (weekPriv ? ' · ' + ritKm(weekPriv) + ' km privé' : '') + ' <small>(goedgekeurd)</small></div>';
+  el.innerHTML = html;
+  if (ritOpenDag) renderRitDag(ritOpenDag);
+}
+function toggleRitDag(iso) {
+  ritOpenDag = ritOpenDag === iso ? null : iso;
+  renderRitWeek();
+  if (ritOpenDag && !ritDagenData[iso]) ritBerekenAfstanden(iso);
+}
+function renderRitDag(iso) {
+  const el = document.getElementById('rit-dag-' + iso);
+  if (!el) return;
+  if (ritDagenData[iso] && !ritVoorstellen[iso + '#bewerk']) {
+    const rijen = ritRittenData.filter(r => r.datum === iso).sort((a, b) => a.volgorde - b.volgorde);
+    el.innerHTML = (rijen.length ? rijen.map(r => '<div class="rit-leg vast"><div class="rit-leg-route">' + escapeHtml((r.van_naam || r.van || '') + ' → ' + (r.naar_naam || r.naar || '')) + '</div>'
+        + '<div class="rit-leg-info">' + ritKm(r.km) + ' km · ' + (r.soort === 'prive' ? 'privé' : 'zakelijk') + (r.hoe_gereden ? ' · ' + escapeHtml(r.hoe_gereden) : '') + (r.opmerking ? ' · ' + escapeHtml(r.opmerking) : '') + '</div></div>').join('')
+      : '<div style="color:#888;font-size:14px;">Geen ritten op deze dag.</div>')
+      + '<div class="rit-knoppen"><button type="button" class="btn" onclick="ritOpnieuwBewerken(\'' + iso + '\')">Opnieuw bewerken</button></div>';
+    return;
+  }
+  const v = ritVoorstel(iso);
+  const legs = ritLegs(iso);
+  let html = '';
+  const vertrek = ritInst.thuisadres ? escapeHtml(ritInst.thuisadres) : '<i>thuisadres nog niet ingevuld</i>';
+  html += '<div class="rit-stop thuis">🏠 <b>Vertrek thuis</b> <small>' + vertrek + '</small></div>';
+  let legIndex = 0;
+  const actief = v.stops.filter(s => s.mee);
+  const legHtml = l => {
+    const i = l.info;
+    const km = i.bezig ? '…' : (i.km != null ? ritKm(i.km).replace(',', ',') : '');
+    return '<div class="rit-leg" data-sleutel="' + escapeHtml(l.sleutel) + '">'
+      + '<div class="rit-leg-route">↓ ' + escapeHtml(l.van.naam || l.van.titel || 'Thuis') + ' → ' + escapeHtml(l.naar.naam || l.naar.titel || 'Thuis') + '</div>'
+      + '<div class="rit-leg-velden">'
+      + '<input type="text" inputmode="decimal" class="rit-km" value="' + km + '" placeholder="' + (i.mislukt ? 'km?' : '…') + '" onchange="ritLegWijzig(\'' + iso + '\',\'' + l.sleutel + '\',\'km\',this.value)" /> km'
+      + '<select onchange="ritLegWijzig(\'' + iso + '\',\'' + l.sleutel + '\',\'soort\',this.value)"><option value="zakelijk"' + (i.soort !== 'prive' ? ' selected' : '') + '>Zakelijk</option><option value="prive"' + (i.soort === 'prive' ? ' selected' : '') + '>Privé</option></select>'
+      + '<select onchange="ritLegWijzig(\'' + iso + '\',\'' + l.sleutel + '\',\'hoe\',this.value)">' + RIT_HOE.map(h => '<option' + (i.hoe === h ? ' selected' : '') + '>' + h + '</option>').join('') + '</select>'
+      + '</div>' + (i.berekend != null && i.km != null && Math.abs(i.km - i.berekend) > 0.05 ? '<div class="rit-leg-hint">berekend: ' + ritKm(i.berekend) + ' km</div>' : '')
+      + (i.mislukt && i.km == null ? '<div class="rit-leg-hint let">Afstand niet gevonden — vul de km zelf in</div>' : '') + '</div>';
+  };
+  v.stops.forEach((s, idx) => {
+    if (s.mee) { while (legIndex < legs.length && legs[legIndex].naar !== s) { html += legHtml(legs[legIndex]); legIndex++; } if (legIndex < legs.length) { html += legHtml(legs[legIndex]); legIndex++; } }
+    const tijd = s.tijd ? s.tijd + (s.eindtijd ? '–' + s.eindtijd : '') : '';
+    html += '<div class="rit-stop' + (s.mee ? '' : ' uit') + '">'
+      + '<label class="rit-stop-kop"><input type="checkbox"' + (s.mee ? ' checked' : '') + ' onchange="ritStopWijzig(\'' + iso + '\',' + idx + ',\'mee\',this.checked)" />'
+      + '<span><b>' + escapeHtml([tijd, s.titel].filter(Boolean).join(' ')) + '</b>' + (s.naam && s.naam !== s.titel ? ' — ' + escapeHtml(s.naam) : '') + (s.onbekend ? ' <small class="rit-tag">geen "wie gaat"</small>' : '') + (s.extra ? ' <small class="rit-tag">extra</small>' : '') + '</span></label>'
+      + '<div class="rit-stop-adres"><input type="text" value="' + escapeHtml(s.adres || '') + '" placeholder="Adres ontbreekt — vul in (bijv. Industrieweg 5, Gouda)" onchange="ritStopWijzig(\'' + iso + '\',' + idx + ',\'adres\',this.value)" class="' + (s.mee && !s.adres ? 'rit-leeg' : '') + '" />'
+      + '<button type="button" title="Omhoog" onclick="ritStopVerplaats(\'' + iso + '\',' + idx + ',-1)">↑</button><button type="button" title="Omlaag" onclick="ritStopVerplaats(\'' + iso + '\',' + idx + ',1)">↓</button>'
+      + (s.extra ? '<button type="button" title="Weghalen" onclick="ritStopWeg(\'' + iso + '\',' + idx + ')">✕</button>' : '') + '</div>';
+    const pos = actief.indexOf(s);
+    if (s.mee && pos >= 0 && pos < actief.length - 1) {
+      const gatTekst = s.gatMin != null && s.gatMin >= 60 ? Math.floor(s.gatMin / 60) + ' u ' + (s.gatMin % 60 ? (s.gatMin % 60) + ' min ' : '') + 'tot de volgende afspraak — ' : '';
+      const opvallend = s.naarHuisNa || (s.gatMin != null && s.gatMin >= (ritGetal(ritInst.gat_uren) || 2.5) * 60);
+      html += '<label class="rit-naarhuis' + (opvallend ? ' let' : '') + '"><input type="checkbox"' + (s.naarHuisNa ? ' checked' : '') + ' onchange="ritStopWijzig(\'' + iso + '\',' + idx + ',\'naarHuisNa\',this.checked)" /> ' + gatTekst + 'tussendoor naar huis</label>';
+    }
+    html += '</div>';
+  });
+  while (legIndex < legs.length) { html += legHtml(legs[legIndex]); legIndex++; }
+  if (actief.length) html += '<div class="rit-stop thuis">🏠 <b>Thuis</b></div>';
+  if (!v.stops.length) html += '<div style="color:#888;font-size:14px;margin:6px 0;">Geen afspraken van ' + escapeHtml(ritInst.wie || '') + ' op deze dag. Voeg een stop toe als je toch hebt gereden.</div>';
+  const zak = legs.filter(l => l.info.soort !== 'prive').reduce((s, l) => s + (l.info.km || 0), 0);
+  const priv = legs.filter(l => l.info.soort === 'prive').reduce((s, l) => s + (l.info.km || 0), 0);
+  html += '<div class="rit-dagtotaal">Totaal: <b>' + ritKm(zak) + ' km zakelijk</b>' + (priv ? ' · ' + ritKm(priv) + ' km privé' : '') + '</div>';
+  html += '<details class="rit-extra"><summary>+ Stop toevoegen (bijv. pakhuis, groothandel)</summary>'
+    + '<div class="grid2" style="margin-top:8px;"><div class="field"><label>Naam</label><input type="text" id="rit-extra-naam-' + iso + '" placeholder="bijv. Groothandel" /></div>'
+    + '<div class="field"><label>Tijd (optioneel)</label><input type="time" id="rit-extra-tijd-' + iso + '" /></div></div>'
+    + '<div class="field" style="margin-top:6px;"><label>Adres</label><input type="text" id="rit-extra-adres-' + iso + '" placeholder="Straat 1, Plaats" /></div>'
+    + '<button type="button" class="btn" style="margin-top:8px;" onclick="ritStopToevoegen(\'' + iso + '\')">Toevoegen</button></details>';
+  html += '<div class="rit-knoppen">'
+    + (ritVoorstellen[iso + '#bewerk'] ? '<button type="button" class="btn" onclick="ritBewerkenAnnuleren(\'' + iso + '\')">Annuleren</button>' : '')
+    + '<button type="button" class="btn" onclick="ritOpnieuwBerekenen(\'' + iso + '\')" title="Afstanden opnieuw berekenen">↻ Km opnieuw</button>'
+    + '<button type="button" class="btn btn-primary" onclick="ritGoedkeuren(\'' + iso + '\')">✓ Goedkeuren</button></div>'
+    + '<div class="rit-hint">Aangepaste km worden onthouden voor die route (behalve bij "omgereden").</div>';
+  el.innerHTML = html;
+}
+function ritStopWijzig(iso, idx, veld, waarde) {
+  const v = ritVoorstel(iso), s = v.stops[idx]; if (!s) return;
+  s[veld] = veld === 'adres' ? String(waarde).trim() : waarde;
+  if (veld === 'adres') Object.keys(v.legs).forEach(k => { if (k.indexOf(s.id) >= 0 && !v.legs[k].handmatig) { v.legs[k].km = null; v.legs[k].berekend = null; v.legs[k].mislukt = false; } });
+  renderRitDag(iso);
+  ritBerekenAfstanden(iso);
+}
+function ritStopVerplaats(iso, idx, richting) {
+  const st = ritVoorstel(iso).stops, j = idx + richting;
+  if (j < 0 || j >= st.length) return;
+  const t = st[idx]; st[idx] = st[j]; st[j] = t;
+  renderRitDag(iso); ritBerekenAfstanden(iso);
+}
+function ritStopWeg(iso, idx) { ritVoorstel(iso).stops.splice(idx, 1); renderRitDag(iso); ritBerekenAfstanden(iso); }
+function ritStopToevoegen(iso) {
+  const naam = gv('rit-extra-naam-' + iso).trim(), adres = gv('rit-extra-adres-' + iso).trim(), tijd = gv('rit-extra-tijd-' + iso);
+  if (!adres) { toast('Vul een adres in', 3000); return; }
+  const st = ritVoorstel(iso).stops;
+  const stop = { id: 'x' + Date.now(), titel: naam || adres, naam: '', tijd: tijd, eindtijd: '', adres: adres, mee: true, extra: true, naarHuisNa: false };
+  let pos = st.length;
+  if (tijd) { const i = st.findIndex(s => s.tijd && s.tijd > tijd); if (i >= 0) pos = i; }
+  st.splice(pos, 0, stop);
+  renderRitDag(iso); ritBerekenAfstanden(iso);
+}
+function ritLegWijzig(iso, sleutel, veld, waarde) {
+  const info = ritVoorstel(iso).legs[sleutel]; if (!info) return;
+  if (veld === 'km') {
+    info.km = ritGetal(waarde); info.handmatig = true; info.mislukt = false;
+    // dezelfde route terug op deze dag (nog niet zelf aangepast) krijgt dezelfde km
+    const legs = ritLegs(iso), deze = legs.find(l => l.sleutel === sleutel);
+    if (deze && info.hoe !== 'omgereden') legs.forEach(l => {
+      if (l !== deze && !l.info.handmatig && ritNorm(l.van.adres) === ritNorm(deze.naar.adres) && ritNorm(l.naar.adres) === ritNorm(deze.van.adres)) l.info.km = info.km;
+    });
+  }
+  else info[veld] = waarde;
+  renderRitDag(iso);
+}
+function ritOpnieuwBerekenen(iso) {
+  const v = ritVoorstel(iso);
+  Object.keys(v.legs).forEach(k => { v.legs[k].km = null; v.legs[k].berekend = null; v.legs[k].mislukt = false; v.legs[k].handmatig = false; });
+  // ook de onthouden afstanden van deze dag vergeten
+  ritLegs(iso).forEach(l => { const a = ritNorm(l.van.adres), b = ritNorm(l.naar.adres); if (ritRouteCache[a + '|' + b] && ritRouteCache[a + '|' + b].bron !== 'handmatig') delete ritRouteCache[a + '|' + b]; });
+  renderRitDag(iso); ritBerekenAfstanden(iso);
+}
+function ritOpnieuwBewerken(iso) {
+  delete ritVoorstellen[iso];
+  ritVoorstellen[iso + '#bewerk'] = true;
+  renderRitDag(iso); ritBerekenAfstanden(iso);
+}
+function ritBewerkenAnnuleren(iso) { delete ritVoorstellen[iso]; delete ritVoorstellen[iso + '#bewerk']; renderRitWeek(); }
+async function ritGoedkeuren(iso) {
+  if (!ritInst.thuisadres) { toast('Vul eerst je thuisadres in bij Instellingen', 4000); return; }
+  const v = ritVoorstel(iso), legs = ritLegs(iso);
+  const zonderAdres = v.stops.filter(s => s.mee && !s.adres);
+  if (zonderAdres.length) { toast('Vul eerst het adres in van: ' + zonderAdres.map(s => s.titel).join(', '), 4500); return; }
+  if (legs.some(l => l.info.km == null)) { toast('Niet alle afstanden zijn bekend. Vul de ontbrekende km in.', 4500); return; }
+  const rijen = legs.map((l, i) => ({
+    datum: iso, volgorde: i + 1,
+    van: l.van.adres, van_naam: l.van.id === 'thuis' ? 'Thuis' : (l.van.naam || l.van.titel),
+    naar: l.naar.adres, naar_naam: l.naar.id === 'thuis' ? 'Thuis' : (l.naar.naam || l.naar.titel),
+    km: l.info.km, km_berekend: l.info.berekend, soort: l.info.soort || 'zakelijk', hoe_gereden: l.info.hoe || null,
+    afspraak_id: (l.naar.afspraakId || l.van.afspraakId) || null, klant_id: (l.naar.klantId || l.van.klantId) || null,
+    opmerking: [l.naar.id !== 'thuis' ? l.naar.titel : '', l.naar.id === 'thuis' && l.van.id !== 'thuis' ? 'retour' : ''].filter(Boolean).join(' ') || null
+  }));
+  try {
+    await sbFetch('DELETE', 'ritten?datum=eq.' + iso);
+    await sbFetch('DELETE', 'ritten_dagen?datum=eq.' + iso);
+    if (rijen.length) await sbFetch('POST', 'ritten', rijen);
+    await sbFetch('POST', 'ritten_dagen', { datum: iso, status: 'goedgekeurd', km_totaal: Math.round(rijen.reduce((s, r) => s + (r.km || 0), 0) * 10) / 10 });
+    // handmatig aangepaste km onthouden (niet bij omrijden)
+    for (const l of legs) {
+      if (l.info.handmatig && l.info.km != null && l.info.hoe !== 'omgereden' && l.info.berekend !== l.info.km) await ritOnthoudKm(l.van.adres, l.naar.adres, l.info.km);
+    }
+    delete ritVoorstellen[iso]; delete ritVoorstellen[iso + '#bewerk'];
+    await laadRitData();
+    ritOpenDag = null;
+    renderRitWeek(); renderTeller();
+    toast('Ritten van ' + agendaKorteDag(iso) + ' goedgekeurd');
+  } catch (e) { toast('Opslaan mislukt: ' + e.message, 5000); }
+}
+
+// ---------- Tellerstand ----------
+async function bewaarTellerstand() {
+  const datum = gv('teller-datum') || agendaISO(new Date());
+  const stand = parseInt(String(gv('teller-stand')).replace(/[^0-9]/g, ''), 10);
+  if (!stand) { toast('Vul de kilometerstand in', 3000); return; }
+  const vorige = tellerData.find(t => t.datum < datum);
+  if (vorige && stand < vorige.stand && !(await bevestig('Deze stand is lager dan de vorige (' + vorige.stand.toLocaleString('nl-NL') + ' km). Toch opslaan?'))) return;
+  try {
+    const r = await sbFetch('POST', 'tellerstanden', { datum: datum, stand: stand });
+    if (r && r[0]) tellerData.push(r[0]);
+    tellerData.sort((a, b) => a.datum < b.datum ? 1 : -1);
+    sv('teller-stand', '');
+    renderTeller();
+    toast('Kilometerstand opgeslagen');
+  } catch (e) { toast('Opslaan mislukt: ' + e.message, 5000); }
+}
+async function verwijderTellerstand(id) {
+  if (!(await bevestig('Deze kilometerstand verwijderen?'))) return;
+  try { await sbFetch('DELETE', 'tellerstanden?id=eq.' + id); tellerData = tellerData.filter(t => String(t.id) !== String(id)); renderTeller(); } catch (e) { toast('Fout: ' + e.message, 4000); }
+}
+async function renderTeller() {
+  const el = document.getElementById('teller-lijst'); if (!el) return;
+  if (!gv('teller-datum')) sv('teller-datum', agendaISO(new Date()));
+  if (!tellerData.length) { el.innerHTML = '<div style="font-size:13px;color:#888;">Nog geen kilometerstanden. Vul bijvoorbeeld elke maandagochtend de stand in.</div>'; return; }
+  const lijst = tellerData.slice(0, 8);
+  let km = [];
+  try {
+    const oudste = lijst[lijst.length - 1].datum;
+    km = await sbFetch('GET', 'ritten?select=datum,km,soort&datum=gte.' + oudste);
+    var dagen = await sbFetch('GET', 'ritten_dagen?select=datum&datum=gte.' + oudste);
+  } catch (e) { dagen = []; }
+  const goedDagen = {}; (dagen || []).forEach(d => { goedDagen[d.datum] = true; });
+  el.innerHTML = '<table class="teller-tabel"><tr><th>Datum</th><th>Stand</th><th>Gereden</th><th>Geregistreerd</th><th>Verschil</th><th></th></tr>' + lijst.map((t, i) => {
+    const vorige = tellerData[tellerData.indexOf(t) + 1];
+    let gereden = '', reg = '', verschil = '', waarschuwing = '';
+    if (vorige) {
+      const diff = t.stand - vorige.stand;
+      const som = (km || []).filter(r => r.datum >= vorige.datum && r.datum < t.datum).reduce((s, r) => s + (Number(r.km) || 0), 0);
+      gereden = diff.toLocaleString('nl-NL');
+      reg = ritKm(som);
+      const v = Math.round((diff - som) * 10) / 10;
+      verschil = '<span class="' + (Math.abs(v) > Math.max(5, diff * 0.03) ? 'teller-let' : 'teller-ok') + '">' + (v > 0 ? '+' : '') + ritKm(v) + '</span>';
+      // dagen in deze periode die nog niet zijn goedgekeurd
+      let open = 0;
+      for (let d = agendaParse(vorige.datum); agendaISO(d) < t.datum; d.setDate(d.getDate() + 1)) {
+        const iso = agendaISO(d);
+        if (!goedDagen[iso] && ritAgendaStops(iso).some(s => s.mee)) open++;
+      }
+      if (open) waarschuwing = '<div class="teller-open">' + open + ' dag' + (open === 1 ? '' : 'en') + ' nog niet goedgekeurd</div>';
+    }
+    return '<tr><td>' + escapeHtml(agendaKorteDag(t.datum)) + '</td><td>' + Number(t.stand).toLocaleString('nl-NL') + '</td><td>' + gereden + '</td><td>' + reg + waarschuwing + '</td><td>' + verschil + '</td><td><button type="button" class="teller-weg" onclick="verwijderTellerstand(' + t.id + ')" title="Verwijderen">✕</button></td></tr>';
+  }).join('') + '</table><div class="rit-hint">Verschil = gereden volgens de teller min geregistreerde ritten. Vul de stand in vóór je eerste rit van die dag.</div>';
+}
+
+// ---------- Export naar Excel ----------
+function vulExportMaanden() {
+  const sel = document.getElementById('rit-export-maand'); if (!sel) return;
+  const nu = new Date(), opties = [];
+  for (let i = 0; i < 18; i++) {
+    const d = new Date(nu.getFullYear(), nu.getMonth() - i, 1);
+    opties.push('<option value="' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '">' + AGENDA_MAAND_NAMEN[d.getMonth()] + ' ' + d.getFullYear() + '</option>');
+  }
+  sel.innerHTML = opties.join('');
+}
+function laadXlsxBibliotheek() {
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((ok, fout) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.onload = () => ok(); s.onerror = () => fout(new Error('Excel-onderdeel kon niet geladen worden (geen internet?)'));
+    document.head.appendChild(s);
+  });
+}
+async function exporteerRitten() {
+  const maand = gv('rit-export-maand'); if (!maand) return;
+  ritEvCache = null;
+  const [j, m] = maand.split('-').map(Number);
+  const van = maand + '-01', tot = agendaISO(new Date(j, m, 0));
+  const knop = document.getElementById('rit-export-knop'); knop.disabled = true;
+  try {
+    await laadXlsxBibliotheek();
+    const rijen = await sbFetch('GET', 'ritten?select=*&datum=gte.' + van + '&datum=lte.' + tot + '&order=datum.asc,volgorde.asc');
+    const dagen = await sbFetch('GET', 'ritten_dagen?select=datum&datum=gte.' + van + '&datum=lte.' + tot);
+    const goed = {}; (dagen || []).forEach(d => { goed[d.datum] = true; });
+    let open = 0;
+    for (let d = agendaParse(van); agendaISO(d) <= tot && agendaISO(d) <= agendaISO(new Date()); d.setDate(d.getDate() + 1)) {
+      const iso = agendaISO(d); if (!goed[iso] && ritAgendaStops(iso).some(s => s.mee)) open++;
+    }
+    if (open && !(await bevestig(open + ' dag' + (open === 1 ? '' : 'en') + ' in ' + AGENDA_MAAND_NAMEN[m - 1] + ' zijn nog niet goedgekeurd en komen niet in de export. Toch exporteren?'))) return;
+    const blad = ritExportBlad(rijen || [], j, m);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, blad, AGENDA_MAAND_NAMEN[m - 1].slice(0, 1).toUpperCase() + AGENDA_MAAND_NAMEN[m - 1].slice(1));
+    XLSX.writeFile(wb, 'Rittenregistratie ' + AGENDA_MAAND_NAMEN[m - 1] + ' ' + j + '.xlsx');
+    toast('Excel gemaakt');
+  } catch (e) { toast('Export mislukt: ' + e.message, 5000); }
+  finally { knop.disabled = false; }
+}
+// Opbouw van het Excel-blad (voorlopige opmaak; wordt gelijkgetrokken met je eigen Rittenregistratie)
+function ritExportBlad(rijen, jaar, maand) {
+  const kop = ['Datum', 'Dag', 'Van', 'Naar', 'Doel / klant', 'Km', 'Zakelijk / privé', 'Hoe gereden'];
+  const data = [['Rittenregistratie ' + AGENDA_MAAND_NAMEN[maand - 1] + ' ' + jaar], [], kop];
+  let zak = 0, priv = 0;
+  rijen.forEach(r => {
+    const d = agendaParse(r.datum);
+    const km = Number(r.km) || 0;
+    if (r.soort === 'prive') priv += km; else zak += km;
+    data.push([d, agendaDagNaam(d), (r.van_naam && r.van_naam !== 'Thuis' ? r.van_naam + ', ' : (r.van_naam === 'Thuis' ? 'Thuis, ' : '')) + (r.van || ''),
+      (r.naar_naam && r.naar_naam !== 'Thuis' ? r.naar_naam + ', ' : (r.naar_naam === 'Thuis' ? 'Thuis, ' : '')) + (r.naar || ''),
+      r.opmerking || '', km, r.soort === 'prive' ? 'privé' : 'zakelijk', r.hoe_gereden || '']);
+  });
+  data.push([], ['', '', '', '', 'Totaal zakelijk', Math.round(zak * 10) / 10], ['', '', '', '', 'Totaal privé', Math.round(priv * 10) / 10]);
+  const blad = XLSX.utils.aoa_to_sheet(data, { cellDates: true });
+  for (let r = 3; r < 3 + rijen.length; r++) { const c = blad[XLSX.utils.encode_cell({ r: r, c: 0 })]; if (c) c.z = 'dd-mm-yyyy'; const k = blad[XLSX.utils.encode_cell({ r: r, c: 5 })]; if (k) k.z = '0.0'; }
+  blad['!cols'] = [{ wch: 11 }, { wch: 10 }, { wch: 38 }, { wch: 38 }, { wch: 28 }, { wch: 7 }, { wch: 14 }, { wch: 14 }];
+  return blad;
+}
 
 // --- Afspraak: ingevulde NAW-gegevens overnemen als nieuwe klant ---
 function updateAfspraakNkKnop() {
@@ -3634,7 +4448,7 @@ sbFetch = async function(method, path, body) {
 };
 
 // --- Versienummer van de app. Bij elke nieuwe versie hier ophogen. ---
-const APP_VERSIE = '147';
+const APP_VERSIE = '148';
 const APP_VERSIE_DATUM = '3 december 2026';
 function toonAppVersie() {
   document.querySelectorAll('.app-versie').forEach(el => { el.textContent = APP_VERSIE; });
@@ -4455,6 +5269,10 @@ function bouwAgendaEvents() {
     const basis = { bron: 'afspraak', id: a.id, label: a.titel, type: 'afspraak', klantId: a.klant_id||null, klantNaam, adres: a.adres||'', telefoon: a.telefoon||'', email: a.email||'', bezoeker: a.bezoeker||'' };
     const begintijd = a.hele_dag ? '' : (a.tijd ? String(a.tijd).slice(0,5) : '');
     const eindtijd = a.hele_dag ? '' : (a.eindtijd ? String(a.eindtijd).slice(0,5) : '');
+    if (herhaalDagenSet(a).length) {
+      afspraakHerhaalDatums(a).forEach(dag => events.push({ ...basis, datum: dag, tijd: begintijd, eindtijd, herhaal: true }));
+      return;
+    }
     const dagen = afspraakDagen(a.datum, a.einddatum);
     if (dagen.length <= 1) {
       events.push({ ...basis, datum: a.datum, tijd: begintijd, eindtijd });
@@ -4475,12 +5293,12 @@ function bouwAgendaEvents() {
 function agendaEventsOpDag(events, iso) { return events.filter(e => e.datum === iso); }
 function agendaEventHtml(e) {
   if (e.bron === 'afspraak') {
-    const onderschrift = [e.periode || (e.tijd ? e.tijd + (e.eindtijd ? '–' + e.eindtijd : '') : ''), e.klantNaam, e.bezoeker].filter(Boolean).join(' · ');
+    const onderschrift = [e.periode || (e.tijd ? e.tijd + (e.eindtijd ? '–' + e.eindtijd : '') : ''), e.klantNaam, e.bezoeker, e.herhaal ? '🔁' : ''].filter(Boolean).join(' · ');
     const extraRegels = [];
     if (e.adres) extraRegels.push('📍 '+escapeHtml(e.adres));
     if (e.telefoon) extraRegels.push('📞 <a href="tel:'+escapeHtml(String(e.telefoon).replace(/[^0-9+]/g,''))+'" onclick="event.stopPropagation()" style="color:inherit;">'+escapeHtml(e.telefoon)+'</a>');
     if (e.email) extraRegels.push('✉ <a href="mailto:'+escapeHtml(e.email)+'" onclick="event.stopPropagation()" style="color:inherit;">'+escapeHtml(e.email)+'</a>');
-    return '<div class="agenda-event" data-afspraak="'+e.id+'" data-ev="'+escapeHtml(agendaEvSleutel(e))+'" onclick="openAfspraakForm('+e.id+')">'
+    return '<div class="agenda-event" data-afspraak="'+e.id+'" data-ev="'+escapeHtml(agendaEvSleutel(e))+'" onclick="openAfspraakForm('+e.id+(e.herhaal ? ",'"+e.datum+"'" : '')+')">'
       + '<span class="bolletje" style="background:'+agendaKleur(e)+';"></span>'
       + '<div class="info"><div class="titel">'+escapeHtml(e.label)+'</div>'
       + (onderschrift ? '<div class="klant">'+escapeHtml(onderschrift)+'</div>' : '')
@@ -4577,7 +5395,7 @@ function zetWeekStijl(stijl) {
 }
 function weekChipHtml(e) {
   const kleur = agendaKleur(e);
-  const klik = e.bron === 'afspraak' ? ("openAfspraakForm("+e.id+")") : ("laadKlant('"+e.klantId+"')");
+  const klik = e.bron === 'afspraak' ? ("openAfspraakForm("+e.id+(e.herhaal ? ",'"+e.datum+"'" : '')+")") : ("laadKlant('"+e.klantId+"')");
   const tekst = [e.label, e.klantNaam].filter(Boolean).join(' · ');
   const titel = [tekst, e.periode].filter(Boolean).join(' — ');
   return '<div class="weekrooster-chip"'+(e.bron === 'afspraak' ? ' data-afspraak="'+e.id+'"' : '')+' data-ev="'+escapeHtml(agendaEvSleutel(e))+'" style="background:'+agendaLichtereKleur(kleur, 0.8)+';border-left-color:'+kleur+';" title="'+escapeHtml(titel)+'" onclick="'+klik+'">'+escapeHtml(tekst)+'</div>';
@@ -4687,7 +5505,7 @@ function agendaPakOverlap(evts) {
 function agendaBlokHtml(e, roosterStart) {
   const kleur = agendaKleur(e);
   const achtergrond = agendaLichtereKleur(kleur, 0.8);
-  const klik = e.bron === 'afspraak' ? ("openAfspraakForm("+e.id+")") : ("laadKlant('"+e.klantId+"')");
+  const klik = e.bron === 'afspraak' ? ("openAfspraakForm("+e.id+(e.herhaal ? ",'"+e.datum+"'" : '')+")") : ("laadKlant('"+e.klantId+"')");
   const tijdTekst = e.tijd + (e.eindtijd ? '–'+e.eindtijd : '');
   const breedte = 100/e._totaalKolommen;
   const links = e._kolom*breedte;
@@ -4896,7 +5714,13 @@ async function opslaanAfspraak() {
     email: gv('afspraak-email').trim().toLowerCase() || null,
     bezoeker: afspraakWie || null,
     notitie: gv('afspraak-notitie') || null,
+    herhaal_dagen: afspraakHerhaalWaarde(),
+    herhaal_tot: (afspraakHerhaalWaarde() && gv('afspraak-herhaal-tot')) || null,
+    herhaal_overslaan: afspraakHerhaalWaarde() ? afspraakOverslaan : [],
+    geen_rit: document.getElementById('afspraak-geen-rit').checked,
   };
+  if (data.herhaal_dagen && data.einddatum) { toast('Een herhaalafspraak kan niet over meerdere dagen lopen', 3500); return; }
+  if (data.herhaal_tot && data.herhaal_tot < datum) { toast('"Herhalen t/m" ligt vóór de begindatum', 3500); return; }
   if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) { toast('Dit e-mailadres lijkt niet te kloppen', 3000); return; }
   try {
     if (afspraakBewerkId) {
@@ -4919,7 +5743,10 @@ async function verwijderAfspraak() {
   if (!afspraakBewerkId) return;
   const id = afspraakBewerkId;
   sluitAfspraakForm();
-  const ok = await bevestig('Weet je zeker dat je deze afspraak wilt verwijderen?');
+  const _a = afsprakenData.find(x => String(x.id) === String(id));
+  const ok = await bevestig(_a && herhaalDagenSet(_a).length
+    ? 'Dit is een herhaalafspraak (' + herhaalOmschrijving(_a) + '). De HELE reeks verwijderen? Wil je alleen één keer niet, gebruik dan "Alleen deze keer overslaan".'
+    : 'Weet je zeker dat je deze afspraak wilt verwijderen?');
   if (!ok) return;
   try {
     await sbFetch('DELETE', 'afspraken?id=eq.'+id);
