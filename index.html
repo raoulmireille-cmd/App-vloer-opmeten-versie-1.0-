@@ -288,6 +288,11 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
 .agenda-cel.vandaag{ border-color:var(--accent); }
 .agenda-cel.geselecteerd{ background:var(--accent-tint); border-color:var(--accent); }
 .confirm-box{ border-radius:18px; }
+/* Lange vensters (bijv. afspraak) passen niet altijd op het scherm: binnenin scrollen, knoppen onderaan zichtbaar */
+.confirm-box{ max-height:calc(100vh - 40px); overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
+@supports (height:100dvh){ .confirm-box{ max-height:calc(100dvh - 40px); } }
+.confirm-box > .confirm-btns{ position:sticky; bottom:-20px; margin:0 -20px -20px; padding:12px 20px 16px; background:inherit; border-top:1px solid rgba(0,0,0,.06); z-index:2; }
+[data-theme="dark"] .confirm-box > .confirm-btns{ border-top-color:#2B333D; }
 
 .icon{ display:block; }
 
@@ -4448,7 +4453,7 @@ sbFetch = async function(method, path, body) {
 };
 
 // --- Versienummer van de app. Bij elke nieuwe versie hier ophogen. ---
-const APP_VERSIE = '148';
+const APP_VERSIE = '149';
 const APP_VERSIE_DATUM = '3 december 2026';
 function toonAppVersie() {
   document.querySelectorAll('.app-versie').forEach(el => { el.textContent = APP_VERSIE; });
