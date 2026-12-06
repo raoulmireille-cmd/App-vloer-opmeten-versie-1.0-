@@ -289,6 +289,11 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
 .agenda-cel.geselecteerd{ background:var(--accent-tint); border-color:var(--accent); }
 .confirm-box{ border-radius:18px; }
 .offline-balk{ position:sticky; top:0; z-index:1500; background:#B26A00; color:#fff; font-size:13px; line-height:1.35; padding:8px 14px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,.15); }
+.offline-balk.bezig{ background:#2563A8; }
+.offline-balk.fout{ background:#B3261E; }
+.offline-balk button{ background:rgba(255,255,255,.2); color:#fff; border:1px solid rgba(255,255,255,.5); border-radius:6px; padding:2px 8px; font:inherit; font-size:12px; cursor:pointer; margin:2px 2px 0; }
+.offline-balk details{ margin-top:4px; text-align:left; } .offline-balk summary{ cursor:pointer; text-align:center; }
+.offline-balk details div{ font-size:12px; padding:2px 0; border-top:1px solid rgba(255,255,255,.2); }
 /* Lange vensters (bijv. afspraak) passen niet altijd op het scherm: binnenin scrollen, knoppen onderaan zichtbaar */
 .confirm-box{ max-height:calc(100vh - 40px); overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
 @supports (height:100dvh){ .confirm-box{ max-height:calc(100dvh - 40px); } }
@@ -605,7 +610,7 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
 </style>
 </head>
 <body>
-<div id="offline-balk" class="offline-balk" style="display:none;">📴 <b>Geen internet</b> — je ziet de gegevens van <span id="offline-sync"></span>. Wijzigingen worden nu <b>niet</b> opgeslagen.</div>
+<div id="offline-balk" class="offline-balk" style="display:none;"></div>
 <div id="nieuwe-versie-balk" style="display:none;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#1a1a1a;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);align-items:center;justify-content:space-between;gap:12px;width:calc(100vw - 32px);max-width:460px;box-sizing:border-box;">
   <span id="nieuwe-versie-tekst">Er is een nieuwe versie beschikbaar.</span>
   <button type="button" class="btn btn-primary" style="height:32px;padding:0 12px;" onclick="location.reload()">Verversen</button>
@@ -2114,6 +2119,7 @@ async function startApp() {
   laadTarieven();
   wisselGebruiker(huidigeGebruikerId() || 'raoul');
   setTimeout(pvBewaarKopieKlanten, 5000);
+  setTimeout(() => { pvVerstuurWachtrij(); }, 1500);
 }
 async function loginFormSubmit(e) {
   e.preventDefault();
@@ -2152,14 +2158,73 @@ async function loginFormSubmit(e) {
   toonLoginScherm();
 })();
 
-// --- Offline: gelezen gegevens worden op het apparaat bewaard (Cache Storage) ---
+// --- Offline (niveau 1 + 2) -------------------------------------------------
+// Niveau 1: alles wat gelezen wordt, wordt op het apparaat bewaard (Cache Storage) en offline teruggegeven.
+// Niveau 2: wijzigingen zonder internet gaan in een wachtrij (IndexedDB) en worden verstuurd zodra er weer internet is.
+//           Tot die tijd worden ze over de bewaarde gegevens "heen gelegd", zodat je ze in de app al ziet.
 var PV_GEGEVENS_CACHE = 'pv-gegevens-v1';
 var PV_ALLE_KLANTEN = 'klanten?select=*';
 var pvOffline = false;
+var pvWachtrij = [];      // { nr, type:'rest', method, path, body, rijen?, tempIds?, tijd } | { nr, type:'upload', pad, ctype, data, tijd }
+var pvMislukt = [];       // zelfde, met .fout
+var pvLokaleUrls = {};    // publieke foto-URL → lokale objectURL (zolang de foto nog niet is geüpload)
+var pvVerzendBezig = false;
+var pvIdbBelofte = null;
+
 function offlineFout() { const e = new Error('Geen internetverbinding. Dit kan pas weer als je online bent.'); e.pvOffline = true; return e; }
 function isNetwerkFout(e) {
   return !!(e && (e.pvOffline || e.name === 'TypeError' || /Failed to fetch|NetworkError|Load failed|internet connection/i.test(String(e.message || ''))));
 }
+function pvUuid() {
+  const b = new Uint8Array(16); crypto.getRandomValues(b);
+  b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  const h = Array.prototype.map.call(b, x => (x + 256).toString(16).slice(1)).join('');
+  return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+}
+let pvTempTeller = 0;
+function pvTempId() { pvTempTeller++; return -(Date.now() * 10 + (pvTempTeller % 10)); }
+
+// ---------- IndexedDB (wachtrij bewaren, ook na sluiten van de app) ----------
+function pvIdb() {
+  if (!pvIdbBelofte) pvIdbBelofte = new Promise((ok, fout) => {
+    if (!window.indexedDB) { fout(new Error('geen IndexedDB')); return; }
+    const r = indexedDB.open('pv-offline', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('kv'); };
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => fout(r.error);
+  });
+  return pvIdbBelofte;
+}
+async function pvKv(sleutel, waarde) {
+  const db = await pvIdb();
+  return new Promise((ok, fout) => {
+    const tx = db.transaction('kv', waarde === undefined ? 'readonly' : 'readwrite');
+    const st = tx.objectStore('kv');
+    const r = waarde === undefined ? st.get(sleutel) : st.put(waarde, sleutel);
+    tx.oncomplete = () => ok(waarde === undefined ? r.result : undefined);
+    tx.onerror = () => fout(tx.error);
+  });
+}
+async function pvBewaarWachtrij() {
+  try { await pvKv('wachtrij', pvWachtrij); await pvKv('mislukt', pvMislukt); }
+  catch (e) {
+    try { localStorage.setItem('pvWachtrij', JSON.stringify(pvWachtrij.filter(o => o.type === 'rest'))); localStorage.setItem('pvMislukt', JSON.stringify(pvMislukt.filter(o => o.type === 'rest'))); } catch (e2) {}
+  }
+  pvUpdateBalk();
+}
+var pvWachtrijKlaar = (async function () {
+  try {
+    pvWachtrij = (await pvKv('wachtrij')) || [];
+    pvMislukt = (await pvKv('mislukt')) || [];
+  } catch (e) {
+    try { pvWachtrij = JSON.parse(localStorage.getItem('pvWachtrij') || '[]'); pvMislukt = JSON.parse(localStorage.getItem('pvMislukt') || '[]'); } catch (e2) {}
+  }
+  pvWachtrij.forEach(o => { if (o.type === 'upload' && o.data) pvLokaleUrls[o.url] = URL.createObjectURL(new Blob([o.data], { type: o.ctype })); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pvUpdateBalk); else pvUpdateBalk();
+})();
+function pvFotoSrc(url) { return (url && pvLokaleUrls[url]) || url; }
+
+// ---------- Bewaarde gegevens (Cache Storage) ----------
 async function pvCacheZet(path, data) {
   if (!window.caches) return;
   try {
@@ -2173,7 +2238,6 @@ async function pvCacheLees(path) {
     const c = await caches.open(PV_GEGEVENS_CACHE);
     const r = await c.match(SB_URL + '/rest/v1/' + path);
     if (r) return JSON.parse(await r.text());
-    // Eén klant openen: zoek in de volledige kopie van alle klanten
     const m = path.match(/^klanten\?id=eq\.([^&]+)/);
     if (m) {
       const alle = await c.match(SB_URL + '/rest/v1/' + PV_ALLE_KLANTEN);
@@ -2182,6 +2246,208 @@ async function pvCacheLees(path) {
   } catch (e) {}
   return null;
 }
+
+// ---------- Wachtrij over de gegevens heen leggen ----------
+function pvFilters(path) {
+  const qs = path.split('?')[1] || '';
+  return qs.split('&').filter(Boolean).map(kv => {
+    const i = kv.indexOf('=');
+    return [decodeURIComponent(kv.slice(0, i)), decodeURIComponent(kv.slice(i + 1))];
+  }).filter(f => ['select', 'order', 'limit', 'offset', 'on_conflict'].indexOf(f[0]) < 0);
+}
+function pvVergelijk(a, b) {
+  const x = Number(a), y = Number(b);
+  if (a !== '' && b !== '' && !isNaN(x) && !isNaN(y)) return x < y ? -1 : x > y ? 1 : 0;
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+function pvPast(rij, filters) {
+  return filters.every(f => {
+    const m = String(f[1]).match(/^(eq|neq|gt|gte|lt|lte|is|in)\.(.*)$/);
+    if (!m) return true;
+    const w = rij[f[0]], s = w == null ? null : (typeof w === 'object' ? JSON.stringify(w) : String(w));
+    switch (m[1]) {
+      case 'eq': return s === m[2];
+      case 'neq': return s !== m[2];
+      case 'gt': return s != null && pvVergelijk(s, m[2]) > 0;
+      case 'gte': return s != null && pvVergelijk(s, m[2]) >= 0;
+      case 'lt': return s != null && pvVergelijk(s, m[2]) < 0;
+      case 'lte': return s != null && pvVergelijk(s, m[2]) <= 0;
+      case 'is': return m[2] === 'null' ? w == null : String(w) === m[2];
+      case 'in': return m[2].replace(/^\(|\)$/g, '').split(',').map(t => t.replace(/^"|"$/g, '')).indexOf(s) >= 0;
+    }
+    return true;
+  });
+}
+function pvOverlay(path, rijen) {
+  if (!pvWachtrij.length) return rijen;
+  const tabel = path.split('?')[0], f = pvFilters(path);
+  let uit = (rijen || []).slice();
+  pvWachtrij.forEach(op => {
+    if (op.type !== 'rest' || op.path.split('?')[0] !== tabel) return;
+    const of = pvFilters(op.path);
+    if (op.method === 'POST') (op.rijen || []).forEach(r => {
+      if (!pvPast(r, f)) return;
+      const i = uit.findIndex(x => x.id != null && String(x.id) === String(r.id));
+      if (i >= 0) uit[i] = Object.assign({}, uit[i], r); else uit.push(Object.assign({}, r));
+    });
+    else if (op.method === 'PATCH') uit = uit.map(r => pvPast(r, of) ? Object.assign({}, r, op.body) : r);
+    else if (op.method === 'DELETE') uit = uit.filter(r => !pvPast(r, of));
+  });
+  return uit;
+}
+
+// ---------- In de wachtrij zetten ----------
+async function pvInWachtrij(method, path, body) {
+  const tabel = path.split('?')[0];
+  const laatste = pvWachtrij[pvWachtrij.length - 1];
+  const idFilter = (path.match(/^[a-z_]+\?id=eq\.([^&]+)$/) || [])[1];
+  if (method === 'POST') {
+    const lijst = (Array.isArray(body) ? body : [body]).map(r => Object.assign({}, r));
+    if (tabel === 'klanten') lijst.forEach(r => { if (r.id == null) r.id = pvUuid(); });   // klanten hebben een uuid: die maken we zelf
+    const tempIds = [];
+    const rijen = lijst.map(r => { const rij = Object.assign({}, r); if (rij.id == null) { rij.id = pvTempId(); tempIds.push(rij.id); } else tempIds.push(null); return rij; });
+    pvWachtrij.push({ nr: Date.now(), type: 'rest', method: 'POST', path: path, body: Array.isArray(body) ? lijst : lijst[0], rijen: rijen, tempIds: tempIds, tijd: new Date().toISOString() });
+    await pvBewaarWachtrij();
+    return rijen.map(r => Object.assign({}, r));
+  }
+  if (method === 'PATCH') {
+    let b = Object.assign({}, body || {});
+    // Klant: alleen de velden versturen die echt anders zijn dan wat we van de server hadden
+    if (tabel === 'klanten' && idFilter) {
+      const basis = await pvCacheLees('klanten?id=eq.' + idFilter + '&select=*');
+      if (basis && basis[0]) {
+        Object.keys(b).forEach(k => { if (k !== 'laatste_wijziging' && JSON.stringify(b[k]) === JSON.stringify(basis[0][k])) delete b[k]; });
+        if (Object.keys(b).length === 1 && b.laatste_wijziging !== undefined) b = {};
+      }
+    }
+    // Rij die nog offline is aangemaakt: wijziging in de aanmaak verwerken
+    if (idFilter) {
+      const post = pvWachtrij.find(o => o.type === 'rest' && o.method === 'POST' && o.path.split('?')[0] === tabel && !Array.isArray(o.body) && o.rijen && String(o.rijen[0].id) === decodeURIComponent(idFilter));
+      if (post) {
+        Object.keys(b).forEach(k => { if (k !== 'id') post.body[k] = b[k]; });
+        Object.assign(post.rijen[0], b);
+        await pvBewaarWachtrij();
+        return [];
+      }
+    }
+    if (!Object.keys(b).length) return [];
+    if (laatste && laatste.type === 'rest' && laatste.method === 'PATCH' && laatste.path === path) Object.assign(laatste.body, b);
+    else pvWachtrij.push({ nr: Date.now(), type: 'rest', method: 'PATCH', path: path, body: b, tijd: new Date().toISOString() });
+    await pvBewaarWachtrij();
+    return [];
+  }
+  if (method === 'DELETE') {
+    // Verwijderen van iets dat nog niet verstuurd was: gewoon uit de wachtrij halen
+    if (idFilter) {
+      const id = decodeURIComponent(idFilter);
+      const i = pvWachtrij.findIndex(o => o.type === 'rest' && o.method === 'POST' && o.path.split('?')[0] === tabel && !Array.isArray(o.body) && o.rijen && String(o.rijen[0].id) === id);
+      if (i >= 0) {
+        pvWachtrij = pvWachtrij.filter((o, j) => j !== i && !(o.type === 'rest' && o.path === tabel + '?id=eq.' + idFilter));
+        await pvBewaarWachtrij();
+        return [];
+      }
+    }
+    pvWachtrij.push({ nr: Date.now(), type: 'rest', method: 'DELETE', path: path, body: null, tijd: new Date().toISOString() });
+    await pvBewaarWachtrij();
+    return [];
+  }
+  throw offlineFout();
+}
+// Foto of handtekening uploaden; zonder internet bewaren en later uploaden. Geeft de publieke URL terug.
+async function pvUpload(pad, blob, ctype) {
+  await pvWachtrijKlaar;
+  const url = SB_URL + '/storage/v1/object/public/' + PDF_BUCKET + '/' + pad;
+  const doeUpload = async () => {
+    const res = await fetch(SB_URL + '/storage/v1/object/' + PDF_BUCKET + '/' + pad, {
+      method: 'POST',
+      headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + await zorgVoorGeldigeSessie(), 'Content-Type': ctype, 'x-upsert': 'true' },
+      body: blob
+    });
+    if (!res.ok) throw new Error((await res.text()) || ('HTTP ' + res.status));
+  };
+  if (navigator.onLine !== false && !pvWachtrij.some(o => o.type === 'upload')) {
+    try { await doeUpload(); return url; }
+    catch (e) { if (!isNetwerkFout(e)) throw e; zetOffline(true); }
+  }
+  const data = await new Response(blob).arrayBuffer();
+  pvWachtrij.push({ nr: Date.now(), type: 'upload', pad: pad, url: url, ctype: ctype, data: data, tijd: new Date().toISOString() });
+  pvLokaleUrls[url] = URL.createObjectURL(blob);
+  await pvBewaarWachtrij();
+  return url;
+}
+
+// ---------- Versturen ----------
+function pvVervangId(oud, nieuw) {
+  const o = String(oud), n = String(nieuw);
+  const re = new RegExp('(=eq\\.)' + o.replace(/[-.]/g, '\\$&') + '(?=&|$)', 'g');
+  pvWachtrij.forEach(op => {
+    if (op.type !== 'rest') return;
+    op.path = op.path.replace(re, '$1' + n);
+    const zet = r => { if (r) Object.keys(r).forEach(k => { if (String(r[k]) === o) r[k] = nieuw; }); };
+    if (Array.isArray(op.body)) op.body.forEach(zet); else zet(op.body);
+    (op.rijen || []).forEach(zet);
+  });
+  [typeof afsprakenData !== 'undefined' ? afsprakenData : null, typeof takenData !== 'undefined' ? takenData : null, typeof klantenData !== 'undefined' ? klantenData : null]
+    .forEach(lijst => { (lijst || []).forEach(r => { Object.keys(r).forEach(k => { if (String(r[k]) === o) r[k] = nieuw; }); }); });
+  if (typeof afspraakBewerkId !== 'undefined' && String(afspraakBewerkId) === o) afspraakBewerkId = nieuw;
+}
+async function pvVerstuurWachtrij() {
+  await pvWachtrijKlaar;
+  if (pvVerzendBezig || !pvWachtrij.length || navigator.onLine === false) return;
+  pvVerzendBezig = true; pvUpdateBalk();
+  let verstuurd = 0;
+  try {
+    while (pvWachtrij.length) {
+      const op = pvWachtrij[0];
+      try {
+        if (op.type === 'upload') {
+          const res = await fetch(SB_URL + '/storage/v1/object/' + PDF_BUCKET + '/' + op.pad, {
+            method: 'POST',
+            headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + await zorgVoorGeldigeSessie(), 'Content-Type': op.ctype, 'x-upsert': 'true' },
+            body: new Blob([op.data], { type: op.ctype })
+          });
+          if (!res.ok) throw new Error((await res.text()) || ('HTTP ' + res.status));
+        } else {
+          const res = await sbFetchNetwerk(op.method, op.path, op.body);
+          if (op.method === 'POST' && op.tempIds) op.tempIds.forEach((t, i) => { if (t != null && res && res[i] && res[i].id != null) pvVervangId(t, res[i].id); });
+        }
+        pvWachtrij.shift();
+        verstuurd++;
+      } catch (e) {
+        if (isNetwerkFout(e)) { zetOffline(true); break; }
+        op.fout = String(e.message || e).slice(0, 300);
+        pvMislukt.push(pvWachtrij.shift());
+      }
+      await pvBewaarWachtrij();
+    }
+  } finally {
+    pvVerzendBezig = false;
+    pvUpdateBalk();
+  }
+  if (verstuurd) {
+    toast(verstuurd + ' offline wijziging' + (verstuurd === 1 ? '' : 'en') + ' verstuurd', 3000);
+    if (!pvWachtrij.length) { try { laadAfspraken(); laadTaken(); laadKlanten(); } catch (e) {} }
+  }
+  if (pvMislukt.length) toast(pvMislukt.length + ' wijziging' + (pvMislukt.length === 1 ? '' : 'en') + ' kon' + (pvMislukt.length === 1 ? '' : 'den') + ' niet worden opgeslagen — zie de rode balk', 5000);
+}
+async function pvMisluktOpnieuw() {
+  pvWachtrij = pvMislukt.map(o => { const k = Object.assign({}, o); delete k.fout; return k; }).concat(pvWachtrij);
+  pvMislukt = [];
+  await pvBewaarWachtrij();
+  pvVerstuurWachtrij();
+}
+async function pvMisluktWeggooien() {
+  if (!(await bevestig('Deze ' + pvMislukt.length + ' wijziging' + (pvMislukt.length === 1 ? '' : 'en') + ' weggooien? Ze worden dan niet meer opgeslagen.'))) return;
+  pvMislukt = [];
+  await pvBewaarWachtrij();
+}
+function pvOmschrijving(op) {
+  if (op.type === 'upload') return (/^handtekening/.test(op.pad) ? 'Handtekening' : 'Foto') + ' uploaden';
+  const tabel = op.path.split('?')[0].replace(/_/g, ' ');
+  return ({ POST: 'Nieuw in ', PATCH: 'Wijziging in ', DELETE: 'Verwijderen uit ' })[op.method] + tabel;
+}
+
+// ---------- Balk bovenaan ----------
 function pvLaatsteSyncTekst() {
   let t = null; try { t = localStorage.getItem('pvLaatsteSync'); } catch (e) {}
   if (!t) return 'onbekend';
@@ -2189,15 +2455,32 @@ function pvLaatsteSyncTekst() {
   const tijd = d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
   return d.toDateString() === nu.toDateString() ? 'vandaag ' + tijd : d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' }) + ' ' + tijd;
 }
+function pvUpdateBalk() {
+  const balk = document.getElementById('offline-balk'); if (!balk) return;
+  const n = pvWachtrij.length;
+  const wacht = n ? n + ' wijziging' + (n === 1 ? '' : 'en') : '';
+  let html = '', klasse = '';
+  if (pvMislukt.length) {
+    klasse = 'fout';
+    html = '⚠ <b>' + pvMislukt.length + ' wijziging' + (pvMislukt.length === 1 ? '' : 'en') + ' kon' + (pvMislukt.length === 1 ? '' : 'den') + ' niet worden opgeslagen.</b> '
+      + '<button type="button" onclick="pvMisluktOpnieuw()">Opnieuw proberen</button> <button type="button" onclick="pvMisluktWeggooien()">Weggooien</button>'
+      + '<details><summary>Details</summary>' + pvMislukt.map(o => '<div>' + escapeHtml(pvOmschrijving(o)) + ' (' + escapeHtml(new Date(o.tijd).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + '): ' + escapeHtml(o.fout || '') + '</div>').join('') + '</details>';
+  } else if (pvOffline) {
+    html = '📴 <b>Geen internet</b> — je ziet de gegevens van ' + escapeHtml(pvLaatsteSyncTekst()) + '. '
+      + (n ? '<b>' + wacht + '</b> bewaard op dit apparaat; ze worden verstuurd zodra er weer internet is.' : 'Wat je wijzigt wordt op dit apparaat bewaard en later verstuurd.');
+  } else if (n) {
+    klasse = 'bezig';
+    html = '⏳ <b>' + wacht + '</b> ' + (pvVerzendBezig ? 'worden verstuurd…' : 'wachten om verstuurd te worden. ') + (pvVerzendBezig ? '' : '<button type="button" onclick="pvVerstuurWachtrij()">Nu versturen</button>');
+  }
+  balk.className = 'offline-balk' + (klasse ? ' ' + klasse : '');
+  balk.innerHTML = html;
+  balk.style.display = html ? 'block' : 'none';
+}
 function zetOffline(aan) {
   const was = pvOffline;
   pvOffline = !!aan;
-  const balk = document.getElementById('offline-balk');
-  if (balk) {
-    balk.style.display = pvOffline ? 'block' : 'none';
-    if (pvOffline) document.getElementById('offline-sync').textContent = pvLaatsteSyncTekst();
-  }
   document.documentElement.classList.toggle('pv-offline', pvOffline);
+  pvUpdateBalk();
   if (was && !pvOffline) weerOnline();
 }
 let weerOnlineBezig = false;
@@ -2206,15 +2489,19 @@ async function weerOnline() {
   weerOnlineBezig = true;
   toast('Weer verbonden met internet', 2500);
   try {
-    if (typeof autosaveFoutGetoond !== 'undefined' && autosaveFoutGetoond && typeof autoOpslaan === 'function') await autoOpslaan();
-    laadAfspraken(); laadTaken(); laadKlanten();
+    if (pvWachtrij.length) await pvVerstuurWachtrij();
+    else { laadAfspraken(); laadTaken(); laadKlanten(); }
   } catch (e) {} finally { setTimeout(() => { weerOnlineBezig = false; }, 3000); }
 }
+
+// ---------- Alle verzoeken naar Supabase lopen hierlangs ----------
 async function sbFetch(method, path, body) {
+  await pvWachtrijKlaar;
   if (method === 'GET') {
     if (navigator.onLine === false) {
       zetOffline(true);
-      const c = await pvCacheLees(path); if (c) return c;
+      const c = await pvCacheLees(path), o = pvOverlay(path, c || []);
+      if (c || o.length) return o;
       throw offlineFout();
     }
     try {
@@ -2222,24 +2509,30 @@ async function sbFetch(method, path, body) {
       pvCacheZet(path, data);
       if (/^klanten\?/.test(path)) { try { localStorage.setItem('pvLaatsteSync', String(Date.now())); } catch (e) {} }
       if (pvOffline) zetOffline(false);
-      return data;
+      return pvOverlay(path, data);
     } catch (e) {
       if (!isNetwerkFout(e)) throw e;
       zetOffline(true);
-      const c = await pvCacheLees(path); if (c) return c;
+      const c = await pvCacheLees(path), o = pvOverlay(path, c || []);
+      if (c || o.length) return o;
       throw offlineFout();
     }
   }
-  if (navigator.onLine === false) { zetOffline(true); throw offlineFout(); }
+  // Schrijven: geen internet, of er wacht nog iets (volgorde bewaren) → in de wachtrij
+  if (navigator.onLine === false) { zetOffline(true); return pvInWachtrij(method, path, body); }
+  if (pvWachtrij.length) { const r = await pvInWachtrij(method, path, body); pvVerstuurWachtrij(); return r; }
   try {
     const d = await sbFetchNetwerk(method, path, body);
     if (pvOffline) zetOffline(false);
     return d;
   } catch (e) {
-    if (isNetwerkFout(e)) { zetOffline(true); throw offlineFout(); }
+    if (isNetwerkFout(e)) { zetOffline(true); return pvInWachtrij(method, path, body); }
     throw e;
   }
 }
+// Regelmatig proberen te versturen als er iets wacht
+setInterval(() => { if (pvWachtrij.length && navigator.onLine !== false && !pvVerzendBezig) pvVerstuurWachtrij(); }, 60000);
+
 // Na het opstarten (met internet) een volledige kopie van alle klanten bewaren, zodat je offline elke klant kunt openen
 function pvBewaarKopieKlanten() {
   let laatst = 0; try { laatst = Number(localStorage.getItem('pvKopieKlanten') || 0); } catch (e) {}
@@ -4725,7 +5018,7 @@ sbFetch = async function(method, path, body) {
 };
 
 // --- Versienummer van de app. Bij elke nieuwe versie hier ophogen. ---
-const APP_VERSIE = '152';
+const APP_VERSIE = '153';
 const APP_VERSIE_DATUM = '3 december 2026';
 function toonAppVersie() {
   document.querySelectorAll('.app-versie').forEach(el => { el.textContent = APP_VERSIE; });
@@ -5244,6 +5537,15 @@ function uitloggenGebruiker() {
   toonLoginScherm();
   toast('Je bent uitgelogd op dit apparaat');
 }
+const _uitloggenZonderWachtrij = uitloggenGebruiker;
+uitloggenGebruiker = async function () {
+  await pvWachtrijKlaar;
+  const n = pvWachtrij.length + pvMislukt.length;
+  if (n && !(await bevestig('Er zijn nog ' + n + ' wijziging' + (n === 1 ? '' : 'en') + ' die niet naar de server zijn verstuurd. Bij uitloggen gaan die verloren. Toch uitloggen?'))) return;
+  pvWachtrij = []; pvMislukt = []; pvLokaleUrls = {};
+  await pvBewaarWachtrij();
+  _uitloggenZonderWachtrij();
+};
 async function profielFotoWijzigen(e) {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
@@ -6090,13 +6392,7 @@ async function uploadFoto(inputEl) {
         try { uploadBestand = await verkleinFoto(file, 1600, 0.8); }
         catch (verkleinFout) { uploadBestand = file; } // als verkleinen mislukt, upload gewoon het origineel
         toast('Foto uploaden'+voortgang+'...', 8000);
-        const res = await fetch(SB_URL + '/storage/v1/object/' + PDF_BUCKET + '/' + pad, {
-          method: 'POST',
-          headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + await zorgVoorGeldigeSessie(), 'Content-Type': 'image/jpeg', 'x-upsert': 'true' },
-          body: uploadBestand
-        });
-        if (!res.ok) throw new Error((await res.text()) || ('HTTP '+res.status));
-        const url = SB_URL + '/storage/v1/object/public/' + PDF_BUCKET + '/' + pad;
+        const url = await pvUpload(pad, uploadBestand, 'image/jpeg');
         fotos.push({ id: Date.now() + i, naam: omschrijving||'', ruimte: ruimte||'', url, pad });
         gelukt++;
         renderFotos();
@@ -6133,7 +6429,7 @@ function renderFotos() {
   if (!echteFotos.length) { el.innerHTML = '<div class="leeg">Nog geen foto\'s toegevoegd.</div>'; return; }
   const fotoKaartHtml = f =>
     '<div class="foto-kaart">'
-    + '<img src="'+f.url+'" alt="'+escapeHtml(f.naam||'Foto')+'" onclick="window.open(\''+f.url+'\',\'_blank\')" />'
+    + '<img src="'+pvFotoSrc(f.url)+'" alt=""'+escapeHtml(f.naam||'Foto')+'" onclick="window.open(\''+f.url+'\',\'_blank\')" />'
     + '<button class="del-btn foto-del-btn" title="Verwijder foto" onclick="verwijderFoto('+f.id+')">X</button>'
     + (f.naam ? '<div class="foto-tekst">'+escapeHtml(f.naam)+'</div>' : '')
     + '</div>';
@@ -6192,13 +6488,7 @@ async function opslaanHandtekening() {
   try {
     const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
     const pad = 'handtekeningen/' + huidigId + '-' + Date.now() + '.png';
-    const res = await fetch(SB_URL + '/storage/v1/object/' + PDF_BUCKET + '/' + pad, {
-      method: 'POST',
-      headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + await zorgVoorGeldigeSessie(), 'Content-Type': 'image/png', 'x-upsert': 'true' },
-      body: blob
-    });
-    if (!res.ok) throw new Error((await res.text()) || ('HTTP '+res.status));
-    handtekeningUrl = SB_URL + '/storage/v1/object/public/' + PDF_BUCKET + '/' + pad;
+    handtekeningUrl = await pvUpload(pad, blob, 'image/png');
     handtekeningDatum = new Date().toISOString();
     fotos = fotos.filter(f => f.type !== 'handtekening');
     fotos.push({ id: 'handtekening-'+Date.now(), type: 'handtekening', url: handtekeningUrl, pad, datum: handtekeningDatum });
@@ -6222,7 +6512,7 @@ function renderHandtekening() {
   if (!weergave || !invoer) return;
   if (handtekeningUrl) {
     weergave.style.display = 'block'; invoer.style.display = 'none';
-    document.getElementById('handtekening-img').src = handtekeningUrl;
+    document.getElementById('handtekening-img').src = pvFotoSrc(handtekeningUrl);
     document.getElementById('handtekening-datum-tekst').textContent = handtekeningDatum ? 'Ondertekend op ' + new Date(handtekeningDatum).toLocaleString('nl-NL') : '';
   } else {
     weergave.style.display = 'none'; invoer.style.display = 'block';
@@ -6571,7 +6861,8 @@ async function autoOpslaan() {
     }
     vorigeKlantStand = { ...(vorigeKlantStand||{}), ...data };
     autosaveFoutGetoond = false;
-    setCloudStatus('ok', 'Automatisch opgeslagen om '+new Date().toLocaleTimeString('nl-NL'));
+    if (pvWachtrij.length) setCloudStatus('ok', 'Bewaard op dit apparaat om '+new Date().toLocaleTimeString('nl-NL')+' — wordt verstuurd zodra er internet is');
+    else setCloudStatus('ok', 'Automatisch opgeslagen om '+new Date().toLocaleTimeString('nl-NL'));
   } catch(e) {
     setCloudStatus('fout', 'Automatisch opslaan mislukt (geen internet?)');
     if (!autosaveFoutGetoond) { toast('Automatisch opslaan mislukt (geen internet?)', 3000); autosaveFoutGetoond = true; }
