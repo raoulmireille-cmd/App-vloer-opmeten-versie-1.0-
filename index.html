@@ -288,7 +288,20 @@ input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shado
 .agenda-cel.vandaag{ border-color:var(--accent); }
 .agenda-cel.geselecteerd{ background:var(--accent-tint); border-color:var(--accent); }
 .confirm-box{ border-radius:18px; }
-.offline-balk{ position:sticky; top:0; z-index:1500; background:#B26A00; color:#fff; font-size:13px; line-height:1.35; padding:8px 14px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,.15); }
+.offline-balk{ position:sticky; top:0; z-index:900; background:#B26A00; color:#fff; font-size:13px; line-height:1.35; padding:8px 14px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,.15); }
+/* Telefoon/tablet: invoervelden minimaal 16px, anders zoomt iOS in bij het aantikken */
+@media (max-width: 820px), (pointer: coarse) {
+  input[type=text], input[type=number], input[type=tel], input[type=email], input[type=password], input[type=date], input[type=time], input[type=search], input:not([type]), textarea, select { font-size:16px !important; }
+}
+/* Pagina achter een open venster vastzetten (anders scrolt op iOS de achtergrond mee) */
+html.venster-open, html.venster-open body{ overflow:hidden; }
+/* Telefoon: afspraakvenster schermvullend, binnenin scrollen, knoppen onderaan */
+@media (max-width: 600px) {
+  #afspraak-overlay{ padding:0; align-items:stretch; }
+  #afspraak-overlay .confirm-box{ max-width:none !important; width:100%; height:100%; max-height:none; border-radius:0; padding:16px 16px 0; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  #afspraak-overlay .confirm-box > .confirm-btns{ bottom:0; margin:12px -16px 0; padding:12px 16px 16px; padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px)); }
+  #afspraak-overlay .confirm-box > .confirm-btns .btn{ flex:1; }
+}
 .offline-balk.bezig{ background:#2563A8; }
 .offline-balk.fout{ background:#B3261E; }
 .offline-balk button{ background:rgba(255,255,255,.2); color:#fff; border:1px solid rgba(255,255,255,.5); border-radius:6px; padding:2px 8px; font:inherit; font-size:12px; cursor:pointer; margin:2px 2px 0; }
@@ -2173,7 +2186,7 @@ var pvIdbBelofte = null;
 
 function offlineFout() { const e = new Error('Geen internetverbinding. Dit kan pas weer als je online bent.'); e.pvOffline = true; return e; }
 function isNetwerkFout(e) {
-  return !!(e && (e.pvOffline || e.name === 'TypeError' || /Failed to fetch|NetworkError|Load failed|internet connection/i.test(String(e.message || ''))));
+  return !!(e && (e.pvOffline || (e.name === 'TypeError' && /Failed to fetch|NetworkError|Load failed|network connection|internet connection|offline|Network request failed/i.test(String(e.message || '')))));
 }
 function pvUuid() {
   const b = new Uint8Array(16); crypto.getRandomValues(b);
@@ -2532,6 +2545,16 @@ async function sbFetch(method, path, body) {
 }
 // Regelmatig proberen te versturen als er iets wacht
 setInterval(() => { if (pvWachtrij.length && navigator.onLine !== false && !pvVerzendBezig) pvVerstuurWachtrij(); }, 60000);
+// Zolang er een venster open is, de pagina erachter vastzetten
+(function () {
+  function bijwerken() { document.documentElement.classList.toggle('venster-open', !!document.querySelector('.confirm-overlay.show')); }
+  function start() {
+    const obs = new MutationObserver(bijwerken);
+    document.querySelectorAll('.confirm-overlay').forEach(el => obs.observe(el, { attributes: true, attributeFilter: ['class', 'style'] }));
+    bijwerken();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
 
 // Na het opstarten (met internet) een volledige kopie van alle klanten bewaren, zodat je offline elke klant kunt openen
 function pvBewaarKopieKlanten() {
@@ -5018,7 +5041,7 @@ sbFetch = async function(method, path, body) {
 };
 
 // --- Versienummer van de app. Bij elke nieuwe versie hier ophogen. ---
-const APP_VERSIE = '153';
+const APP_VERSIE = '154';
 const APP_VERSIE_DATUM = '3 december 2026';
 function toonAppVersie() {
   document.querySelectorAll('.app-versie').forEach(el => { el.textContent = APP_VERSIE; });
