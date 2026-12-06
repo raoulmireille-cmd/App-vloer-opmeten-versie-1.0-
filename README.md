@@ -4,7 +4,7 @@ Interne web-app van Parket Specialist Gouda voor het opmeten van parketvloeren b
 
 De hele app staat in **één HTML-bestand** (`parketvloer_app_XXX.html`). Gegevens, inloggen en bestanden lopen via **Supabase**.
 
-> Deze README beschrijft versie **151**.
+> Deze README beschrijft versie **153**.
 
 ---
 
@@ -18,9 +18,10 @@ De hele app staat in **één HTML-bestand** (`parketvloer_app_XXX.html`). Gegeve
 6. [E-mails automatisch bij de klant (mailsync)](#e-mails-automatisch-bij-de-klant-mailsync)
 7. [Backup](#backup)
 8. [Ritten (rittenregistratie)](#ritten-rittenregistratie)
-9. [Wijzigingen doorvoeren](#wijzigingen-doorvoeren)
-10. [Beveiliging](#beveiliging)
-11. [Bekende beperkingen](#bekende-beperkingen)
+9. [Zonder internet (offline)](#zonder-internet-offline)
+10. [Wijzigingen doorvoeren](#wijzigingen-doorvoeren)
+11. [Beveiliging](#beveiliging)
+12. [Bekende beperkingen](#bekende-beperkingen)
 
 ---
 
@@ -297,12 +298,37 @@ Tegel **Ritten** op het beginscherm. De app maakt per dag een voorstel voor de r
 
 **Database:** voer één keer `ritten.sql` uit in de Supabase SQL Editor. Dat maakt de tabellen `ritten`, `ritten_dagen`, `tellerstanden`, `route_cache`, `adres_cache` en `ritten_instellingen` aan en voegt aan `afspraken` de kolommen `herhaal_dagen`, `herhaal_tot`, `herhaal_overslaan` en `geen_rit` toe. Alles is alleen toegankelijk voor ingelogde gebruikers.
 
+## Zonder internet (offline)
+
+**Niveau 1: openen en bekijken zonder internet** (vanaf versie 152).
+
+- **De app opent zonder internet.** Het bestand `sw.js` (een *service worker*) bewaart de app op het apparaat. Met internet haalt hij bij elke start de nieuwste versie op; zonder internet (of als dat langer dan 5 seconden duurt) opent de bewaarde versie. `sw.js` moet naast `index.html` in de GitHub-repository staan. Zonder dat bestand werkt de rest wel, maar opent de app niet zonder internet.
+- **Gegevens bekijken:** alles wat de app leest (klanten, afspraken, taken, tarieven, ritten …) wordt bewaard op het apparaat (Cache Storage, `pv-gegevens-v1`). Na het opstarten met internet wordt ook een volledige kopie van alle klanten bewaard (hooguit eens per 30 minuten), zodat je offline elke klant kunt openen.
+- **Inlog blijft bewaard:** zonder internet wordt de inlog niet meer gewist (voorheen moest je na een uur offline opnieuw inloggen). De allereerste keer inloggen kan alleen met internet.
+- **Uitloggen** wist de bewaarde gegevens van dat apparaat. Staan er nog onverzonden wijzigingen, dan waarschuwt de app eerst.
+- **Foto's** die al online stonden worden offline niet getoond (die staan in Supabase Storage). Offline gemaakte foto's wel.
+- **iPhone/iPad:** zet de app op het beginscherm (Safari → Delen → *Zet op beginscherm*). Safari kan gegevens van gewone websites na een tijd niet gebruiken wissen; bij een beginscherm-app is dat risico veel kleiner.
+
+**Niveau 2: ook opslaan zonder internet** (vanaf versie 153).
+
+- Elke wijziging zonder internet (opmeting, klantgegevens, afspraak, taak, winkelbezoek, ritten goedkeuren, kilometerstand …) gaat in een **wachtrij** op het apparaat (IndexedDB). Die blijft bewaard, ook als je de app sluit of het apparaat herstart.
+- In de app zie je je wijzigingen meteen: de app legt de wachtrij over de bewaarde gegevens heen.
+- **Foto's en handtekeningen** worden zonder internet op het apparaat bewaard en meteen getoond. Ze worden geüpload zodra er internet is; de link in de klant is al de definitieve.
+- **Nieuwe klant offline:** krijgt meteen zijn definitieve nummer (uuid), dus je kunt er direct foto's aan toevoegen. Een nieuwe afspraak of taak krijgt een tijdelijk nummer dat bij het versturen wordt vervangen.
+- **Slim samenvoegen:** meerdere wijzigingen aan dezelfde klant worden één wijziging. Bij een klant worden alleen de velden verstuurd die echt zijn veranderd; zo overschrijf je geen wijzigingen die iemand anders intussen aan andere velden heeft gedaan. Heeft iemand anders hetzelfde veld gewijzigd, dan wint de offline wijziging. Iets dat offline is aangemaakt en weer verwijderd, wordt helemaal niet verstuurd.
+- **Balk bovenaan:**
+  - oranje: *Geen internet — N wijzigingen bewaard op dit apparaat*;
+  - blauw: *N wijzigingen worden verstuurd…* (met knop *Nu versturen*);
+  - rood: *N wijzigingen konden niet worden opgeslagen* (de server weigerde ze), met *Opnieuw proberen*, *Weggooien* en *Details*.
+- **Versturen** gebeurt automatisch zodra er weer internet is, bij het opstarten en elke minuut als er iets wacht. Daarna worden de gegevens ververst.
+- **Werkt niet offline:** adressen en postcodes zoeken, afstanden berekenen, Moneybird, offerte-PDF's, e-mails ophalen, profielfoto en de Excel-export.
+
 ---
 
 ## Wijzigingen doorvoeren
 
 - **Let op:** de regels `apple-touch-icon` en `apple-mobile-web-app-title` bovenin `<head>` zorgen voor het icoon en de naam "Opmeten" op het beginscherm. Pas je `index.html` op GitHub zelf aan, geef die wijziging dan ook door, zodat een volgende versie hem niet overschrijft.
-- **Versienummer:** staat bovenin het script als `const APP_VERSIE = '151'` (en `APP_VERSIE_DATUM`). Het is te zien in de zwarte balk (bijv. *v134*), op het inlogscherm en onderaan het beginscherm. Verhoog het bij elke nieuwe versie. De app kijkt elke 30 minuten (en bij terugkeren naar de app) of er op de server een hoger nummer staat en toont dan een balk *"Versie … is beschikbaar"* met een knop **Verversen**.
+- **Versienummer:** staat bovenin het script als `const APP_VERSIE = '153'` (en `APP_VERSIE_DATUM`). Het is te zien in de zwarte balk (bijv. *v134*), op het inlogscherm en onderaan het beginscherm. Verhoog het bij elke nieuwe versie. De app kijkt elke 30 minuten (en bij terugkeren naar de app) of er op de server een hoger nummer staat en toont dan een balk *"Versie … is beschikbaar"* met een knop **Verversen**.
 - **Oudere iPads/iPhones:** de app moet werken vanaf **iOS 11.3 / Safari 11.1**. Gebruik daarom in het script géén nieuwere notaties zoals `?.`, `??`, `??=`, `catch {` zonder `(e)`, `.flatMap()`, `.replaceAll()`, `.at()` of `structuredClone`. Eén zo'n regel zorgt er op een oud apparaat voor dat het hele script niet start (inloggen doet dan niets). Controle: het script moet zonder fouten te parsen zijn als ECMAScript 2018 (bijv. met `acorn`, `ecmaVersion: 2018`). Start het script toch niet, dan toont de app na 2,5 seconde een rode melding *"Deze browser is te oud voor de app"*.
 - Elke nieuwe versie krijgt een hoger nummer: `parketvloer_app_125.html` → `parketvloer_app_126.html`. Zo kun je altijd terug naar een vorige versie.
 - Nieuwe functies zijn zo veel mogelijk **los toegevoegd**. Bestaande functies (`bouwOpslaanData`, `laadKlant`, `resetFormulier`, `switchTab`, `sbFetch`, enz.) worden "ingepakt" in plaats van herschreven, zodat de oude werking blijft bestaan.
