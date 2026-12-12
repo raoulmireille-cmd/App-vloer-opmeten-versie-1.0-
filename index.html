@@ -77,6 +77,17 @@ textarea { resize: vertical; min-height: 60px; }
 .tbtn.nee.active { background: #E24B4A; border-color: #E24B4A; color: #fff; }
 .tbtn.nvt.active { background: #888; border-color: #888; color: #fff; }
 .tbtn.opt.active { background: #B5651D; border-color: #B5651D; color: #fff; }
+.ag-filter{ margin:-4px 0 12px; }
+.ag-filter-rij{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px; }
+.ag-chip{ display:inline-flex; align-items:center; padding:5px 10px; border:1px solid #ddd; border-radius:20px; background:var(--paper); color:inherit; font:inherit; font-size:13px; cursor:pointer; line-height:1.2; }
+.ag-chip.actief{ background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+.ag-chip.soort{ font-size:12px; padding:4px 9px; }
+.ag-chip.uit{ opacity:.45; text-decoration:line-through; }
+.ag-chip.uit .agenda-dot{ background:#bbb !important; }
+.ag-filter-melding{ align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#fff6e0; color:#7a4a00; border-radius:8px; padding:6px 10px; font-size:13px; }
+.ag-filter-melding button{ border:0; background:none; color:var(--accent-dark); font:inherit; font-weight:700; cursor:pointer; padding:0; }
+[data-theme="dark"] .ag-chip{ border-color:#3A4552; }
+[data-theme="dark"] .ag-filter-melding{ background:#3a3020; color:#f1d39a; }
 .agenda-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
 .agenda-maand-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .agenda-dagnaam { font-size: 10px; color: #999; text-align: center; font-weight: 600; padding-bottom: 4px; }
@@ -697,7 +708,7 @@ html.venster-open, html.venster-open body{ overflow:hidden; }
         <svg class="start-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c2.6.4 4.5 2.6 4.5 5.3"/></svg>
         <span>Klanten</span>
       </button>
-      <button type="button" class="start-tegel" onclick="switchTab('agenda')">
+      <button type="button" class="start-tegel" onclick="openAgenda()">
         <svg class="start-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/></svg>
         <span>Agenda</span>
       </button>
@@ -917,7 +928,7 @@ html.venster-open, html.venster-open body{ overflow:hidden; }
       <div id="ov-vandaag"></div>
     </div>
     <div class="card">
-      <div class="ov-kop"><p class="section-title">Agenda — komende 7 dagen</p><button type="button" class="ov-link" onclick="switchTab('agenda')">Open agenda →</button></div>
+      <div class="ov-kop"><p class="section-title">Agenda — komende 7 dagen</p><button type="button" class="ov-link" onclick="openAgenda()">Open agenda →</button></div>
       <div id="ov-agenda"></div>
     </div>
   </div>
@@ -1845,15 +1856,20 @@ html.venster-open, html.venster-open body{ overflow:hidden; }
   <div class="card">
     <div class="toggle-btns" style="margin-bottom:14px;">
       <button class="tbtn opt" id="ag-view-dag" onclick="zetAgendaView('dag')">Dag</button>
-      <button class="tbtn opt" id="ag-view-week" onclick="zetAgendaView('week')">Week</button>
-      <button class="tbtn opt active" id="ag-view-maand" onclick="zetAgendaView('maand')">Maand</button>
+      <button class="tbtn opt active" id="ag-view-week" onclick="zetAgendaView('week')">Week</button>
+      <button class="tbtn opt" id="ag-view-maand" onclick="zetAgendaView('maand')">Maand</button>
+    </div>
+    <div class="ag-filter">
+      <div class="ag-filter-rij" id="ag-filter-wie"></div>
+      <div class="ag-filter-rij" id="ag-filter-soort"></div>
+      <div class="ag-filter-melding" id="ag-filter-melding" style="display:none;"></div>
     </div>
     <div class="agenda-zoek">
       <span class="agenda-zoek-ico">🔍</span>
       <input type="search" id="agenda-zoek" placeholder="Zoek in de agenda (naam, plaats, legger, titel…)" oninput="agendaZoekGewijzigd()" onkeydown="if(event.key==='Escape')wisAgendaZoek()" autocomplete="off" />
       <button type="button" id="agenda-zoek-wis" class="agenda-zoek-wis" onclick="wisAgendaZoek()" title="Zoeken wissen" style="display:none;">✕</button>
     </div>
-    <div id="ag-week-stijl" style="display:none;margin:-4px 0 12px;font-size:12px;color:#888;align-items:center;gap:8px;">
+    <div id="ag-week-stijl" style="display:flex;margin:-4px 0 12px;font-size:12px;color:#888;align-items:center;gap:8px;">
       <span>Weekweergave:</span>
       <span class="toggle-btns" style="margin:0;">
         <button class="tbtn opt" id="ag-week-lijst" onclick="zetWeekStijl('lijst')">☰ Onder elkaar</button>
@@ -1870,14 +1886,6 @@ html.venster-open, html.venster-open body{ overflow:hidden; }
     </div>
   </div>
 
-  <div class="card" style="display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:#666;padding:10px 16px;">
-    <span><span class="agenda-dot" style="background:#5B8DEF;"></span>Bezoek Raoul</span>
-    <span><span class="agenda-dot" style="background:#E24B4A;"></span>Bezoek Mireille</span>
-    <span><span class="agenda-dot" style="background:#E2A64B;"></span>Materiaal verwacht</span>
-    <span><span class="agenda-dot" style="background:#1D9E75;"></span>Vloer leggen</span>
-    <span><span class="agenda-dot" style="background:#9B59B6;"></span>Bezorging</span>
-    <span><span class="agenda-dot" style="background:#7CB342;"></span>Eigen afspraak</span>
-  </div>
 
   <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">
     <button class="btn btn-primary" onclick="nieuweAfspraak()">+ Afspraak</button>
@@ -5041,7 +5049,7 @@ sbFetch = async function(method, path, body) {
 };
 
 // --- Versienummer van de app. Bij elke nieuwe versie hier ophogen. ---
-const APP_VERSIE = '154';
+const APP_VERSIE = '156';
 const APP_VERSIE_DATUM = '3 december 2026';
 function toonAppVersie() {
   document.querySelectorAll('.app-versie').forEach(el => { el.textContent = APP_VERSIE; });
@@ -5816,8 +5824,9 @@ async function maakMoneybirdOfferte() {
 const AGENDA_KLEUREN = { bezoek: '#5B8DEF', besteld: '#E2A64B', legger: '#1D9E75', bezorging: '#9B59B6', afspraak: '#7CB342' };
 const AGENDA_BEZOEKER_KLEUREN = { Raoul: '#5B8DEF', Mireille: '#E24B4A' };
 function agendaKleur(e) {
-  if ((e.type === 'bezoek' || e.type === 'afspraak') && e.bezoeker && AGENDA_BEZOEKER_KLEUREN[e.bezoeker]) return AGENDA_BEZOEKER_KLEUREN[e.bezoeker];
-  return AGENDA_KLEUREN[e.type];
+  let k = AGENDA_KLEUREN[e.type];
+  if ((e.type === 'bezoek' || e.type === 'afspraak') && e.bezoeker && AGENDA_BEZOEKER_KLEUREN[e.bezoeker]) k = AGENDA_BEZOEKER_KLEUREN[e.bezoeker];
+  return e.gedimd ? agendaMengKleur(k) : k;
 }
 const AGENDA_BRONNEN = [
   { veld: 'datum_bezoek', tijdveld: 'tijd_bezoek', label: 'Bezoek', type: 'bezoek' },
@@ -5836,7 +5845,7 @@ const AGENDA_MAAND_NAMEN = ['januari','februari','maart','april','mei','juni','j
 const AGENDA_DAG_KORT = ['Ma','Di','Wo','Do','Vr','Za','Zo'];
 const AGENDA_DAG_VOL = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
 
-let agendaView = 'maand';
+let agendaView = 'week';
 let agendaDatum = new Date(); agendaDatum.setHours(0,0,0,0);
 let agendaGeselecteerdDag = null;
 let afsprakenData = [];
@@ -5930,6 +5939,13 @@ function agendaPeriodeTitel() {
   }
 }
 
+// Agenda openen vanaf het beginscherm of het overzicht: altijd de week van vandaag
+function openAgenda() {
+  agendaDatum = new Date();
+  agendaFilterWie = ''; agendaVerborgenSoorten = [];
+  zetAgendaView('week');
+  switchTab('agenda');
+}
 function zetAgendaView(v) {
   agendaView = v;
   agendaGeselecteerdDag = null;
@@ -6168,9 +6184,58 @@ function renderAgendaDag(events) {
   document.getElementById('agenda-inhoud').innerHTML = html;
 }
 
+// --- Filter: alleen bepaalde personen of soorten tonen (tijdelijk: bij openen van de agenda weer alles) ---
+let agendaFilterWie = '';
+let agendaVerborgenSoorten = [];
+const AGENDA_SOORTEN = [['bezoek', 'Inmeetbezoek'], ['afspraak', 'Eigen afspraak'], ['legger', 'Vloer leggen'], ['bezorging', 'Bezorging'], ['besteld', 'Materiaal verwacht']];
+function agendaPersoon(e) {
+  if (e.type === 'legger') return e.leggerNaam || '';
+  if (e.type === 'bezoek' || e.type === 'afspraak') return e.bezoeker || '';
+  return '';
+}
+function agendaFilteren(events) {
+  const wie = agendaFilterWie.toLowerCase();
+  return events.filter(e => agendaVerborgenSoorten.indexOf(e.type) < 0).map(e => {
+    if (!wie) return e;
+    const p = agendaPersoon(e).toLowerCase();
+    if (!p) return Object.assign({}, e, { gedimd: true });     // zonder naam (algemeen, materiaal, bezorging): lichter tonen
+    return p.indexOf(wie) >= 0 ? e : null;                      // van iemand anders: verbergen
+  }).filter(Boolean);
+}
+function agendaMengKleur(hex) {
+  const m = String(hex || '').match(/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+  if (!m) return hex;
+  return '#' + [m[1], m[2], m[3]].map(x => Math.round(parseInt(x, 16) * 0.35 + 200 * 0.65).toString(16).padStart(2, '0')).join('');
+}
+function renderAgendaFilter() {
+  const wieEl = document.getElementById('ag-filter-wie'); if (!wieEl) return;
+  const namen = [''].concat(Object.keys(AGENDA_BEZOEKER_KLEUREN));
+  wieEl.innerHTML = namen.map(n => '<button type="button" class="ag-chip' + (agendaFilterWie === n ? ' actief' : '') + '" onclick="zetAgendaWie(\'' + escapeHtml(n) + '\')">'
+    + (n ? '<span class="agenda-dot" style="background:' + AGENDA_BEZOEKER_KLEUREN[n] + ';"></span>' + escapeHtml(n) : 'Iedereen') + '</button>').join('');
+  document.getElementById('ag-filter-soort').innerHTML = AGENDA_SOORTEN.map(([t, naam]) => {
+    const uit = agendaVerborgenSoorten.indexOf(t) >= 0;
+    return '<button type="button" class="ag-chip soort' + (uit ? ' uit' : '') + '" onclick="toggleAgendaSoort(\'' + t + '\')" title="' + (uit ? 'Tonen' : 'Verbergen') + '"><span class="agenda-dot" style="background:' + AGENDA_KLEUREN[t] + ';"></span>' + naam + '</button>';
+  }).join('');
+  const delen = [];
+  if (agendaFilterWie) delen.push('alleen ' + escapeHtml(agendaFilterWie) + ' <small>(zonder naam lichter)</small>');
+  if (agendaVerborgenSoorten.length) delen.push(agendaVerborgenSoorten.length + ' soort' + (agendaVerborgenSoorten.length === 1 ? '' : 'en') + ' verborgen');
+  const mel = document.getElementById('ag-filter-melding');
+  mel.style.display = delen.length ? 'flex' : 'none';
+  mel.innerHTML = delen.length ? '<span>🔎 Filter: ' + delen.join(' · ') + '</span><button type="button" onclick="agendaFilterWissen()">Alles tonen</button>' : '';
+}
+function zetAgendaWie(n) { agendaFilterWie = n; renderAgenda(); }
+function toggleAgendaSoort(t) {
+  const i = agendaVerborgenSoorten.indexOf(t);
+  if (i >= 0) agendaVerborgenSoorten.splice(i, 1); else agendaVerborgenSoorten.push(t);
+  renderAgenda();
+}
+function agendaFilterWissen() { agendaFilterWie = ''; agendaVerborgenSoorten = []; renderAgenda(); }
+
 function renderAgenda() {
-  const events = bouwAgendaEvents();
-  if (agendaZoekterm().length >= 2) { renderAgendaZoekresultaten(events); return; }
+  const alleEvents = bouwAgendaEvents();
+  renderAgendaFilter();
+  if (agendaZoekterm().length >= 2) { renderAgendaZoekresultaten(alleEvents); return; }   // zoeken vindt altijd alles
+  const events = agendaFilteren(alleEvents);
   if (agendaView === 'dag') renderAgendaDag(events);
   else if (agendaView === 'week') renderAgendaWeek(events);
   else renderAgendaMaand(events);
