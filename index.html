@@ -4554,7 +4554,7 @@ async function ritGoedkeuren(iso) {
   if (zonderAdres.length) { toast('Vul eerst het adres in van: ' + zonderAdres.map(s => s.titel).join(', '), 4500); return; }
   if (legs.some(l => l.info.km == null)) { toast('Niet alle afstanden zijn bekend. Vul de ontbrekende km in.', 4500); return; }
   const lang = legs.filter(l => l.info.km > 60);
-  if (lang.length && !(await bevestig(lang.length + ' rit' + (lang.length === 1 ? '' : 'ten') + ' van meer dan 60 km (' + lang.map(l => ritKm(l.info.km)).join(', ') + ' km). Klopt dat?'))) return;
+  if (lang.length && !(await bevestig(lang.length + ' rit' + (lang.length === 1 ? '' : 'ten') + ' van meer dan 60 km (' + lang.map(l => ritKm(l.info.km)).join(', ') + ' km). Klopt dat? Controleer zo nodig het gevonden adres.', { knop: 'Ja, goedkeuren' }))) return;
   const rijen = legs.map((l, i) => ({
     datum: iso, volgorde: i + 1,
     van: l.van.adres, van_naam: l.van.id === 'thuis' ? 'Thuis' : (l.van.naam || l.van.titel),
@@ -5049,7 +5049,7 @@ sbFetch = async function(method, path, body) {
 };
 
 // --- Versienummer van de app. Bij elke nieuwe versie hier ophogen. ---
-const APP_VERSIE = '156';
+const APP_VERSIE = '157';
 const APP_VERSIE_DATUM = '3 december 2026';
 function toonAppVersie() {
   document.querySelectorAll('.app-versie').forEach(el => { el.textContent = APP_VERSIE; });
@@ -7257,9 +7257,15 @@ function toonInfoOpstartprotocol() {
   `);
 }
 
-function bevestig(tekst) {
+function bevestig(tekst, opties) {
   return new Promise(resolve => {
     document.getElementById('confirm-tekst').textContent = tekst;
+    // Knoptekst passend bij de vraag: alleen bij verwijderen een rode "Verwijderen"-knop
+    const knop = document.getElementById('confirm-bevestigen');
+    if (!knop.dataset.origKlasse) knop.dataset.origKlasse = knop.className;
+    const isVerwijderen = /verwijder|weggooien|wissen/i.test(tekst);
+    knop.textContent = (opties && opties.knop) || (isVerwijderen ? 'Verwijderen' : 'Ja');
+    knop.className = isVerwijderen ? knop.dataset.origKlasse : knop.dataset.origKlasse.replace(/\bbtn-danger\b/, 'btn-primary');
     const overlay = document.getElementById('confirm-overlay');
     overlay.classList.add('show');
     const cleanup = (result) => { overlay.classList.remove('show'); resolve(result); };
