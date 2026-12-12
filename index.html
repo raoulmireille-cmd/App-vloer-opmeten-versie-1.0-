@@ -2141,6 +2141,7 @@ async function startApp() {
   wisselGebruiker(huidigeGebruikerId() || 'raoul');
   setTimeout(pvBewaarKopieKlanten, 5000);
   setTimeout(() => { pvVerstuurWachtrij(); }, 1500);
+  setTimeout(wkConceptBijStart, 1200);
 }
 async function loginFormSubmit(e) {
   e.preventDefault();
@@ -4804,6 +4805,85 @@ function ritExportOverzicht(wb, jaar, totalen, titel) {
   for (let c = 1; c <= 4; c++) { tr.getCell(c).font = { bold: true }; tr.getCell(c).border = rand; }
 }
 
+// ---------- Winkelbezoek: concept automatisch op dit apparaat bewaren ----------
+let wkBewerkKlantId = null;
+let wkConceptTimer = null;
+function wkConceptLees() { try { return JSON.parse(localStorage.getItem('pvWkConcept') || 'null'); } catch (e) { return null; } }
+function wkConceptWis() { clearTimeout(wkConceptTimer); try { localStorage.removeItem('pvWkConcept'); } catch (e) {} }
+function wkBewaarConcept() {
+  if (!wkGewijzigd) return;
+  const velden = {};
+  document.querySelectorAll('#panel-winkel input, #panel-winkel select, #panel-winkel textarea').forEach(el => {
+    if (!el.id || el.id === 'wk-zoek' || el.type === 'file') return;
+    velden[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+  });
+  const c = { tijd: Date.now(), klantId: wkKlantId, bewerkKlantId: wkBewerkKlantId, bewerkDatum: klusWinkelBewerkDatum, velden: velden, winkel: wkVerzamel() };
+  try { localStorage.setItem('pvWkConcept', JSON.stringify(c)); } catch (e) {}
+}
+function wkConceptPlannen() { clearTimeout(wkConceptTimer); wkConceptTimer = setTimeout(wkBewaarConcept, 400); }
+function wkConceptOmschrijving(c) {
+  const v = c.velden || {};
+  const naam = [v['wk-voornaam'], v['wk-achternaam']].filter(Boolean).join(' ').trim();
+  const d = new Date(c.tijd), nu = new Date();
+  const tijd = d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+  return (d.toDateString() === nu.toDateString() ? 'van vandaag ' + tijd : 'van ' + d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' }) + ' ' + tijd) + (naam ? ' (' + naam + ')' : '');
+}
+function wkHerstelConcept(c) {
+  wkLeegFormulier();
+  klusWinkelBewerkDatum = c.bewerkDatum || '';
+  wkBewerkKlantId = c.bewerkKlantId || null;
+  document.getElementById('wk-titel').textContent = wkBewerkKlantId ? 'Winkelbezoek bewerken' : 'Winkelbezoek';
+  if (c.winkel) wkVulFormulier(c.winkel);
+  if (c.klantId && (klantenData || []).some(k => String(k.id) === String(c.klantId))) wkKoppelKlant(c.klantId);
+  else if (c.klantId) wkKlantId = c.klantId;
+  Object.keys(c.velden || {}).forEach(id => {
+    const el = document.getElementById(id); if (!el) return;
+    if (el.type === 'checkbox') el.checked = !!c.velden[id]; else el.value = c.velden[id];
+  });
+  if (c.velden && c.velden['wk-planning']) { const dv = document.getElementById('wk-datum-veld'); if (dv && c.velden['wk-klaar-datum']) dv.style.display = ''; }
+  wkGewijzigd = true;
+}
+const _openWinkelbezoekZonderConcept = openWinkelbezoek;
+openWinkelbezoek = async function (klantId, opties) {
+  const c = wkConceptLees();
+  await _openWinkelbezoekZonderConcept(klantId);
+  if (!c || !c.velden) return;
+  if (opties && opties.herstel) { wkHerstelConcept(c); toast('Niet-opgeslagen winkelbezoek teruggezet'); return; }
+  const verder = await bevestig('Er is een niet-opgeslagen winkelbezoek ' + wkConceptOmschrijving(c) + '. Wil je daarmee verder gaan?', { knop: 'Verder gaan', annuleer: 'Weggooien', geenAchtergrond: true });
+  if (verder) { wkHerstelConcept(c); toast('Niet-opgeslagen winkelbezoek teruggezet'); }
+  else wkConceptWis();
+};
+// Elke wijziging in het winkelbezoek → concept bewaren
+(function () {
+  function start() {
+    const paneel = document.getElementById('panel-winkel'); if (!paneel) return;
+    ['input', 'change', 'click'].forEach(t => paneel.addEventListener(t, () => setTimeout(() => { if (wkGewijzigd) wkConceptPlannen(); }, 0), true));
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+// Weggaan uit het winkelbezoek zonder opslaan: melden dat het concept bewaard is
+const _switchTabZonderWinkelCheck = switchTab;
+switchTab = function (name) {
+  const paneel = document.getElementById('panel-winkel');
+  const wasWinkel = paneel && paneel.classList.contains('active');
+  _switchTabZonderWinkelCheck.apply(this, arguments);
+  if (wasWinkel && name !== 'winkel' && wkGewijzigd) {
+    wkBewaarConcept();
+    toast('Winkelbezoek nog NIET opgeslagen — het concept is bewaard. Open Winkelbezoek om verder te gaan.', 5000);
+  }
+};
+window.addEventListener('beforeunload', e => {
+  const paneel = document.getElementById('panel-winkel');
+  if (wkGewijzigd && paneel && paneel.classList.contains('active')) { wkBewaarConcept(); e.preventDefault(); e.returnValue = ''; }
+});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && wkGewijzigd) wkBewaarConcept(); });
+// Bij het opstarten: vragen of je verder wilt met een niet-opgeslagen winkelbezoek
+function wkConceptBijStart() {
+  const c = wkConceptLees(); if (!c || !c.velden) return;
+  bevestig('Er is een niet-opgeslagen winkelbezoek ' + wkConceptOmschrijving(c) + '. Nu verder gaan?', { knop: 'Verder gaan', annuleer: 'Later', geenAchtergrond: true })
+    .then(ok => { if (ok) openWinkelbezoek(c.bewerkKlantId, { herstel: true }); });
+}
+
 // --- Afspraak: ingevulde NAW-gegevens overnemen als nieuwe klant ---
 function updateAfspraakNkKnop() {
   const knop = document.getElementById('afspraak-nk-knop'); if (!knop) return;
@@ -5049,7 +5129,7 @@ sbFetch = async function(method, path, body) {
 };
 
 // --- Versienummer van de app. Bij elke nieuwe versie hier ophogen. ---
-const APP_VERSIE = '157';
+const APP_VERSIE = '158';
 const APP_VERSIE_DATUM = '3 december 2026';
 function toonAppVersie() {
   document.querySelectorAll('.app-versie').forEach(el => { el.textContent = APP_VERSIE; });
@@ -5212,6 +5292,7 @@ function wkVerzamel() {
 }
 let klusWinkelBewerkDatum = '';
 async function openWinkelbezoek(klantId) {
+  wkBewerkKlantId = klantId || null;
   if (typeof flushPendingAutosave === 'function') await flushPendingAutosave();
   wkLeegFormulier();
   klusWinkelBewerkDatum = '';
@@ -5234,8 +5315,9 @@ async function openWinkelbezoek(klantId) {
   if (!klantId) setTimeout(() => document.getElementById('wk-zoek').focus(), 50);
 }
 async function sluitWinkelbezoek() {
-  if (wkGewijzigd && !(await bevestig('Het winkelbezoek is nog niet opgeslagen. Toch sluiten?'))) return;
+  if (wkGewijzigd && !(await bevestig('Het winkelbezoek is nog niet opgeslagen. Sluiten en weggooien?', { knop: 'Weggooien', knopRood: true }))) return;
   wkGewijzigd = false;
+  wkConceptWis();
   switchTab('start');
 }
 async function opslaanWinkelbezoek() {
@@ -5260,6 +5342,7 @@ async function opslaanWinkelbezoek() {
       id = res && res[0] ? res[0].id : null;
     }
     wkGewijzigd = false;
+    wkConceptWis();
     toast('Winkelbezoek opgeslagen');
     try { await laadKlanten(); } catch(e) {}
     if (huidigId && id && String(huidigId) === String(id)) { await laadKlant(id); switchTab('naw'); }
@@ -7266,12 +7349,14 @@ function bevestig(tekst, opties) {
     const isVerwijderen = /verwijder|weggooien|wissen/i.test(tekst);
     knop.textContent = (opties && opties.knop) || (isVerwijderen ? 'Verwijderen' : 'Ja');
     knop.className = isVerwijderen ? knop.dataset.origKlasse : knop.dataset.origKlasse.replace(/\bbtn-danger\b/, 'btn-primary');
+    if (opties && opties.knopRood) knop.className = knop.dataset.origKlasse;
+    document.getElementById('confirm-annuleren').textContent = (opties && opties.annuleer) || 'Annuleren';
     const overlay = document.getElementById('confirm-overlay');
     overlay.classList.add('show');
     const cleanup = (result) => { overlay.classList.remove('show'); resolve(result); };
     document.getElementById('confirm-annuleren').onclick = () => cleanup(false);
     document.getElementById('confirm-bevestigen').onclick = () => cleanup(true);
-    overlay.onclick = (e) => { if (e.target === overlay) cleanup(false); };
+    overlay.onclick = (e) => { if (e.target === overlay && !(opties && opties.geenAchtergrond)) cleanup(false); };
   });
 }
 
