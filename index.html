@@ -312,7 +312,11 @@ html.venster-open, html.venster-open body{ overflow:hidden; }
   #afspraak-overlay .confirm-box{ max-width:none !important; width:100%; height:100%; max-height:none; border-radius:0; padding:16px 16px 0; overflow-y:auto; -webkit-overflow-scrolling:touch; }
   #afspraak-overlay .confirm-box > .confirm-btns{ bottom:0; margin:12px -16px 0; padding:12px 16px 16px; padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px)); }
   #afspraak-overlay .confirm-box > .confirm-btns .btn{ flex:1; }
+  #afspraak-overlay .confirm-box > .confirm-btns .afspraak-verwijder-knop{ flex:0 0 auto; padding-left:12px; padding-right:12px; }
 }
+.afspraak-verwijder-knop{ background:none !important; color:#c0392b !important; border:1px solid rgba(192,57,43,.45) !important; }
+.afspraak-verwijder-knop:hover{ background:rgba(192,57,43,.08) !important; }
+#confirm-overlay{ z-index:1100; }   /* vraag altijd boven het afspraakvenster */
 .offline-balk.bezig{ background:#2563A8; }
 .offline-balk.fout{ background:#B3261E; }
 .offline-balk button{ background:rgba(255,255,255,.2); color:#fff; border:1px solid rgba(255,255,255,.5); border-radius:6px; padding:2px 8px; font:inherit; font-size:12px; cursor:pointer; margin:2px 2px 0; }
@@ -2064,7 +2068,7 @@ html.venster-open, html.venster-open body{ overflow:hidden; }
     <div class="field" style="margin-bottom:8px;"><label>Notitie (optioneel)</label><textarea id="afspraak-notitie" placeholder="Extra toelichting..."></textarea></div>
     <label class="afspraak-check" style="margin-bottom:14px;"><input type="checkbox" id="afspraak-geen-rit" /> Geen rit (telt niet mee in de rittenregistratie)</label>
     <div class="confirm-btns">
-      <button class="btn btn-danger" id="afspraak-verwijderen" style="display:none;margin-right:auto;" onclick="verwijderAfspraak()">Verwijderen</button>
+      <button class="btn afspraak-verwijder-knop" id="afspraak-verwijderen" style="display:none;margin-right:auto;" onclick="verwijderAfspraak()" title="Afspraak verwijderen">🗑 Verwijderen</button>
       <button class="btn" onclick="sluitAfspraakForm()">Annuleren</button>
       <button class="btn btn-primary" onclick="opslaanAfspraak()">Opslaan</button>
     </div>
@@ -5129,7 +5133,7 @@ sbFetch = async function(method, path, body) {
 };
 
 // --- Versienummer van de app. Bij elke nieuwe versie hier ophogen. ---
-const APP_VERSIE = '158';
+const APP_VERSIE = '159';
 const APP_VERSIE_DATUM = '3 december 2026';
 function toonAppVersie() {
   document.querySelectorAll('.app-versie').forEach(el => { el.textContent = APP_VERSIE; });
@@ -6493,12 +6497,14 @@ async function opslaanAfspraak() {
 async function verwijderAfspraak() {
   if (!afspraakBewerkId) return;
   const id = afspraakBewerkId;
-  sluitAfspraakForm();
   const _a = afsprakenData.find(x => String(x.id) === String(id));
+  const wat = _a ? '"' + (_a.titel || 'Afspraak') + '"' + (_a.datum ? ' op ' + agendaKorteDag(afspraakKeerDatum || _a.datum) : '') + (_a.tijd ? ' om ' + _a.tijd : '') : 'deze afspraak';
+  // Het afspraakvenster blijft open: bij Annuleren ga je gewoon verder waar je was
   const ok = await bevestig(_a && herhaalDagenSet(_a).length
-    ? 'Dit is een herhaalafspraak (' + herhaalOmschrijving(_a) + '). De HELE reeks verwijderen? Wil je alleen één keer niet, gebruik dan "Alleen deze keer overslaan".'
-    : 'Weet je zeker dat je deze afspraak wilt verwijderen?');
+    ? 'Weet je het zeker? ' + wat + ' is een herhaalafspraak (' + herhaalOmschrijving(_a) + '). Dan wordt de HELE reeks verwijderd. Wil je alleen één keer niet, kies dan Annuleren en daarna "Alleen deze keer overslaan".'
+    : 'Weet je het zeker? ' + wat + ' wordt verwijderd. Dit kan niet ongedaan worden gemaakt.', { knop: 'Ja, verwijderen', knopRood: true, geenAchtergrond: true });
   if (!ok) return;
+  sluitAfspraakForm();
   try {
     await sbFetch('DELETE', 'afspraken?id=eq.'+id);
     afsprakenData = afsprakenData.filter(x => String(x.id) !== String(id));
