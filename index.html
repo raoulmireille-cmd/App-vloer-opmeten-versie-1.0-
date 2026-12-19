@@ -317,6 +317,19 @@ html.venster-open, html.venster-open body{ overflow:hidden; }
 .afspraak-verwijder-knop{ background:none !important; color:#c0392b !important; border:1px solid rgba(192,57,43,.45) !important; }
 .afspraak-verwijder-knop:hover{ background:rgba(192,57,43,.08) !important; }
 #confirm-overlay{ z-index:1100; }   /* vraag altijd boven het afspraakvenster */
+.wk-recent-blok{ margin:0 0 12px; }
+.wk-recent-kop{ display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--accent-dark); margin-bottom:6px; }
+.wk-recent-pijlen button{ border:1px solid #ddd; background:var(--paper); color:inherit; border-radius:8px; width:32px; height:28px; margin-left:4px; cursor:pointer; font-size:16px; line-height:1; }
+@media (pointer: coarse) { .wk-recent-pijlen{ display:none; } }
+.wk-recent{ display:flex; gap:8px; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; padding:2px 2px 6px; scrollbar-width:thin; }
+.wk-recent-kaart{ flex:0 0 auto; width:180px; scroll-snap-align:start; display:flex; flex-direction:column; gap:2px; text-align:left; padding:9px 12px; border:1px solid #e2e2e2; border-radius:12px; background:var(--paper); color:inherit; font:inherit; cursor:pointer; }
+.wk-recent-kaart small{ font-size:11px; color:#888; }
+.wk-recent-kaart b{ font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.wk-recent-kaart span{ font-size:12px; color:#777; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.wk-recent-kaart.nieuw{ width:120px; border-style:dashed; justify-content:center; }
+.wk-recent-kaart.nieuw b{ color:var(--accent-dark); }
+.wk-recent-kaart.actief{ border-color:var(--accent); box-shadow:0 0 0 2px var(--accent) inset; }
+[data-theme="dark"] .wk-recent-kaart, [data-theme="dark"] .wk-recent-pijlen button{ border-color:#3A4552; }
 .offline-balk.bezig{ background:#2563A8; }
 .offline-balk.fout{ background:#B3261E; }
 .offline-balk button{ background:rgba(255,255,255,.2); color:#fff; border:1px solid rgba(255,255,255,.5); border-radius:6px; padding:2px 8px; font:inherit; font-size:12px; cursor:pointer; margin:2px 2px 0; }
@@ -797,6 +810,12 @@ html.venster-open, html.venster-open body{ overflow:hidden; }
       <div class="winkel-subtitel" id="wk-subtitel">Noteer de wensen van de klant. Alles komt in het klantdossier.</div>
     </div>
     <button type="button" class="btn" onclick="sluitWinkelbezoek()">✕ Sluiten</button>
+  </div>
+  <div class="wk-recent-blok" id="wk-recent-blok" style="display:none;">
+    <div class="wk-recent-kop"><span>Laatste winkelbezoeken</span>
+      <span class="wk-recent-pijlen"><button type="button" onclick="wkRecentScroll(-1)" aria-label="Terug">‹</button><button type="button" onclick="wkRecentScroll(1)" aria-label="Verder">›</button></span>
+    </div>
+    <div class="wk-recent" id="wk-recent"></div>
   </div>
   <div class="winkel-grid">
     <!-- Kolom 1: klant -->
@@ -4890,6 +4909,58 @@ function wkConceptBijStart() {
     .then(ok => { if (ok) openWinkelbezoek(c.bewerkKlantId, { herstel: true }); });
 }
 
+// ---------- Winkelbezoek: strook met de laatste 5 winkelbezoeken ----------
+function wkRecentLijst() {
+  return (klantenData || []).map(k => {
+    if (!k.winkelbezoek) return null;
+    let w = null; try { w = typeof k.winkelbezoek === 'string' ? JSON.parse(k.winkelbezoek) : k.winkelbezoek; } catch (e) { return null; }
+    if (!w) return null;
+    const tijd = w.opgeslagen || (w.datum ? w.datum + 'T12:00:00' : '') || k.updated_at || k.created_at || '';
+    return { k: k, w: w, tijd: tijd };
+  }).filter(Boolean).sort((a, b) => a.tijd < b.tijd ? 1 : a.tijd > b.tijd ? -1 : 0).slice(0, 5);
+}
+function wkRecentDatum(x) {
+  const d = new Date(x.w.opgeslagen || x.tijd); if (isNaN(d)) return x.w.datum || '';
+  const nu = new Date(), gisteren = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - 1);
+  const tijd = x.w.opgeslagen ? ' ' + d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) : '';
+  if (d.toDateString() === nu.toDateString()) return 'vandaag' + tijd;
+  if (d.toDateString() === gisteren.toDateString()) return 'gisteren' + tijd;
+  return d.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' }) + tijd;
+}
+function renderWkRecent() {
+  const blok = document.getElementById('wk-recent-blok'), el = document.getElementById('wk-recent'); if (!el) return;
+  const lijst = wkRecentLijst();
+  blok.style.display = lijst.length ? '' : 'none';
+  const huidig = String(wkBewerkKlantId || wkKlantId || '');
+  el.innerHTML = '<button type="button" class="wk-recent-kaart nieuw' + (!huidig ? ' actief' : '') + '" onclick="wkOpenRecent(null)"><b>+ Nieuw</b><span>leeg formulier</span></button>'
+    + lijst.map(x => {
+      const naam = ((x.k.voornaam || '') + ' ' + (x.k.achternaam || '')).trim() || 'Zonder naam';
+      const sub = [x.k.plaats, x.w.volgende_stap].filter(Boolean).join(' · ');
+      return '<button type="button" class="wk-recent-kaart' + (String(x.k.id) === huidig ? ' actief' : '') + '" onclick="wkOpenRecent(\'' + escapeHtml(String(x.k.id)) + '\')">'
+        + '<small>' + escapeHtml(wkRecentDatum(x)) + '</small><b>' + escapeHtml(naam) + '</b><span>' + escapeHtml(sub || ' ') + '</span></button>';
+    }).join('');
+  const act = el.querySelector('.actief');
+  if (act && act.scrollIntoView) setTimeout(() => { try { act.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} }, 0);
+}
+function wkRecentScroll(richting) { const el = document.getElementById('wk-recent'); if (el) el.scrollBy({ left: richting * 240, behavior: 'smooth' }); }
+async function wkOpenRecent(klantId) {
+  const huidig = String(wkBewerkKlantId || wkKlantId || '');
+  if (String(klantId || '') === huidig && !(klantId === null && wkGewijzigd)) return;
+  if (wkGewijzigd) {
+    const opslaan = await bevestig('Het winkelbezoek dat nu open staat is nog niet opgeslagen. Eerst opslaan?', { knop: 'Opslaan', annuleer: 'Annuleren', geenAchtergrond: true });
+    if (!opslaan) return;
+    const gelukt = await opslaanWinkelbezoek(true);
+    if (!gelukt) return;
+  }
+  wkConceptWis();
+  await openWinkelbezoek(klantId || undefined);
+}
+const _openWinkelbezoekZonderRecent = openWinkelbezoek;
+openWinkelbezoek = async function (klantId, opties) {
+  await _openWinkelbezoekZonderRecent(klantId, opties);
+  renderWkRecent();
+};
+
 // --- Afspraak: ingevulde NAW-gegevens overnemen als nieuwe klant ---
 function updateAfspraakNkKnop() {
   const knop = document.getElementById('afspraak-nk-knop'); if (!knop) return;
@@ -5135,7 +5206,7 @@ sbFetch = async function(method, path, body) {
 };
 
 // --- Versienummer van de app. Bij elke nieuwe versie hier ophogen. ---
-const APP_VERSIE = '160';
+const APP_VERSIE = '161';
 const APP_VERSIE_DATUM = '3 december 2026';
 function toonAppVersie() {
   document.querySelectorAll('.app-versie').forEach(el => { el.textContent = APP_VERSIE; });
@@ -5288,6 +5359,7 @@ function wkPlintTekst(w) {
 }
 function wkVerzamel() {
   return {
+    opgeslagen: new Date().toISOString(),
     datum: (klusWinkelBewerkDatum || vandaagStr()),
     door: (typeof huidigeGebruikerData !== 'undefined' && huidigeGebruikerData && huidigeGebruikerData.naam) || '',
     volgende_stap: wkChipWaarden('wk-stap')[0] || '',
@@ -5331,7 +5403,7 @@ async function sluitWinkelbezoek() {
   wkConceptWis();
   switchTab('start');
 }
-async function opslaanWinkelbezoek() {
+async function opslaanWinkelbezoek(blijf) {
   const contact = { voornaam: gv('wk-voornaam').trim(), achternaam: gv('wk-achternaam').trim(), telefoon: gv('wk-tel').trim(), email: gv('wk-email').trim().toLowerCase(),
     straat: gv('wk-straat').trim(), huisnummer: gv('wk-huisnr').trim(), postcode: gv('wk-postcode').trim(), plaats: gv('wk-plaats').trim() };
   if (!contact.voornaam && !contact.achternaam && !contact.telefoon && !contact.email) { toast('Vul minstens een naam, telefoonnummer of e-mailadres in', 3000); return; }
@@ -5356,6 +5428,7 @@ async function opslaanWinkelbezoek() {
     wkConceptWis();
     toast('Winkelbezoek opgeslagen');
     try { await laadKlanten(); } catch(e) {}
+    if (blijf) return true;
     if (huidigId && id && String(huidigId) === String(id)) { await laadKlant(id); switchTab('naw'); }
     else switchTab('start');
   } catch(e) {
