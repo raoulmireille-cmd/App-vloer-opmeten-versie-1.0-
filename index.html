@@ -336,6 +336,8 @@ html.venster-open, html.venster-open body{ overflow:hidden; }
 .afspraak-route-rij{ display:flex; justify-content:flex-end; margin:-2px 0 10px; }
 .dagrooster-route{ position:absolute; top:2px; right:3px; font-size:13px; line-height:1; text-decoration:none; padding:2px; border-radius:4px; background:rgba(255,255,255,.7); z-index:1; }
 .dagrooster-route:hover{ background:#fff; }
+.dagrooster-opm{ position:absolute; top:2px; right:24px; font-size:13px; line-height:1; text-decoration:none; padding:2px; border-radius:4px; background:rgba(255,255,255,.7); z-index:1; }
+[data-theme="dark"] .dagrooster-opm{ background:rgba(0,0,0,.35); }
 [data-theme="dark"] .dagrooster-route{ background:rgba(0,0,0,.35); }
 .offline-balk.bezig{ background:#2563A8; }
 .offline-balk.fout{ background:#B3261E; }
@@ -5090,6 +5092,103 @@ function updateAfspraakRoute() {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 
+// ---------- Afspraak en inmeetbezoek bij dezelfde klant: één keer tonen en tijden gelijk houden ----------
+function agendaNaamPast(titel, k) {
+  if (!k) return false;
+  const t = ' ' + String(titel || '').toLowerCase().replace(/[^a-z\u00C0-\u017F0-9]+/g, ' ') + ' ';
+  const an = String(k.achternaam || '').toLowerCase().replace(/[^a-z\u00C0-\u017F0-9]+/g, ' ').trim();
+  if (an.length >= 3 && t.indexOf(' ' + an + ' ') >= 0) return true;
+  const laatste = an.split(' ').pop();
+  return laatste.length >= 4 && t.indexOf(' ' + laatste + ' ') >= 0;
+}
+function agendaZelfdeBezoek(af, bz, klant) {
+  if (af.datum !== bz.datum || af.herhaal || af.periode) return false;
+  const gekoppeld = af.klantId && String(af.klantId) === String(bz.klantId);
+  if (!gekoppeld && (af.klantId || !agendaNaamPast(af.label, klant))) return false;
+  const ta = ritMinuten(af.tijd), tb = ritMinuten(bz.tijd);
+  if (ta == null || tb == null) return gekoppeld;
+  return Math.abs(ta - tb) <= 90;
+}
+function agendaSamenvoegen(events) {
+  const afspraken = events.filter(e => e.bron === 'afspraak');
+  const weg = {};
+  events.forEach((e, i) => {
+    if (e.bron !== 'checklist' || e.type !== 'bezoek') return;
+    const klant = (klantenData || []).find(k => String(k.id) === String(e.klantId));
+    const af = afspraken.find(a => !a._metBezoek && agendaZelfdeBezoek(a, e, klant));
+    if (!af) return;
+    af._metBezoek = e.klantId;
+    if (!af.klantId) af.klantId = e.klantId;
+    if (!af.klantNaam) af.klantNaam = e.klantNaam || (klant ? ((klant.voornaam || '') + ' ' + (klant.achternaam || '')).trim() : '');
+    if (!af.bezoeker && e.bezoeker) af.bezoeker = e.bezoeker;
+    if (!af.tijd && e.tijd) { af.tijd = e.tijd; af.eindtijd = e.eindtijd || ''; }
+    weg[i] = true;
+  });
+  return events.filter((e, i) => !weg[i]);
+}
+const _bouwAgendaEventsZonderSamenvoegen = bouwAgendaEvents;
+bouwAgendaEvents = function () { return agendaSamenvoegen(_bouwAgendaEventsZonderSamenvoegen.apply(this, arguments)); };
+
+let agendaGelijktrekVraagd = {};
+function tijdPlus(tijd, minuten) { const m = ritMinuten(tijd); if (m == null) return ''; const t = Math.max(0, Math.min(23 * 60 + 59, m + minuten)); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); }
+// Na opslaan van een afspraak met klant: staat het inmeetbezoek van die klant op dezelfde dag op een andere tijd?
+async function afspraakBezoekGelijktrekken(data) {
+  if (!data || !data.klant_id || !data.datum || !data.tijd || data.herhaal_dagen) return;
+  const k = (klantenData || []).find(x => String(x.id) === String(data.klant_id));
+  if (!k || k.datum_bezoek !== data.datum || !k.tijd_bezoek) return;
+  const bt = String(k.tijd_bezoek).slice(0, 5), at = String(data.tijd).slice(0, 5);
+  if (bt === at) return;
+  const sleutel = 'a|' + k.id + '|' + data.datum + '|' + at;
+  if (agendaGelijktrekVraagd[sleutel]) return; agendaGelijktrekVraagd[sleutel] = true;
+  const naam = ((k.voornaam || '') + ' ' + (k.achternaam || '')).trim();
+  if (!(await bevestig('Bij ' + naam + ' staat het inmeetbezoek (opmeting) op ' + agendaKorteDag(data.datum) + ' om ' + bt + '. Het bezoek ook op ' + at + ' zetten, net als de afspraak?', { knop: 'Ja, op ' + at + ' zetten', annuleer: 'Nee, laten staan' }))) return;
+  const duur = (ritMinuten(k.eindtijd_bezoek) != null ? ritMinuten(k.eindtijd_bezoek) : ritMinuten(bt) + 60) - ritMinuten(bt);
+  const velden = { tijd_bezoek: at, eindtijd_bezoek: data.eindtijd ? String(data.eindtijd).slice(0, 5) : tijdPlus(at, duur > 0 ? duur : 60) };
+  try {
+    await sbFetch('PATCH', 'klanten?id=eq.' + encodeURIComponent(k.id), velden);
+    Object.assign(k, velden);
+    if (String(huidigId) === String(k.id)) { sv('naw-tijd', velden.tijd_bezoek); sv('naw-eindtijd', velden.eindtijd_bezoek); }
+    renderAgenda();
+    toast('Bezoektijd aangepast naar ' + at);
+  } catch (e) { toast('Aanpassen mislukt: ' + e.message, 4000); }
+}
+// In de opmeting een bezoekdatum/-tijd invullen terwijl er al een afspraak in de agenda staat
+async function bezoekAfspraakGelijktrekken() {
+  if (!huidigId) return;
+  const datum = gv('naw-datum'), tijd = gv('naw-tijd');
+  if (!datum) return;
+  const k = (klantenData || []).find(x => String(x.id) === String(huidigId)) || { id: huidigId, achternaam: gv('naw-achternaam') };
+  const af = (afsprakenData || []).find(a => a.datum === datum && !herhaalDagenSet(a).length && !a.hele_dag && a.tijd &&
+    (a.klant_id ? String(a.klant_id) === String(huidigId) : agendaNaamPast(a.titel, k)));
+  if (!af) return;
+  const at = String(af.tijd).slice(0, 5);
+  if (tijd && tijd.slice(0, 5) === at) return;
+  const sleutel = 'b|' + huidigId + '|' + datum + '|' + (tijd || '-');
+  if (agendaGelijktrekVraagd[sleutel]) return; agendaGelijktrekVraagd[sleutel] = true;
+  if (!tijd) {
+    if (await bevestig('In de agenda staat al "' + af.titel + '" op ' + agendaKorteDag(datum) + ' om ' + at + '. Die tijd ook voor het bezoek gebruiken?', { knop: 'Ja, ' + at + ' gebruiken', annuleer: 'Nee' })) {
+      sv('naw-tijd', at); sv('naw-eindtijd', af.eindtijd ? String(af.eindtijd).slice(0, 5) : tijdPlus(at, 60));
+      planAutosave();
+    }
+    return;
+  }
+  if (await bevestig('In de agenda staat "' + af.titel + '" op ' + agendaKorteDag(datum) + ' om ' + at + ', maar hier vul je ' + tijd.slice(0, 5) + ' in. De afspraak in de agenda ook op ' + tijd.slice(0, 5) + ' zetten?', { knop: 'Ja, afspraak verzetten', annuleer: 'Nee, laten staan' })) {
+    const duur = (ritMinuten(af.eindtijd) != null ? ritMinuten(af.eindtijd) - ritMinuten(at) : 60);
+    const velden = { tijd: tijd.slice(0, 5), eindtijd: gv('naw-eindtijd') || tijdPlus(tijd, duur > 0 ? duur : 60) };
+    try {
+      await sbFetch('PATCH', 'afspraken?id=eq.' + af.id, velden);
+      Object.assign(af, velden);
+      toast('Afspraak verzet naar ' + velden.tijd);
+    } catch (e) { toast('Verzetten mislukt: ' + e.message, 4000); }
+  }
+}
+(function () {
+  function start() {
+    ['naw-datum', 'naw-tijd'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('change', () => setTimeout(bezoekAfspraakGelijktrekken, 150)); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
 // --- Afspraak: ingevulde NAW-gegevens overnemen als nieuwe klant ---
 function updateAfspraakNkKnop() {
   const knop = document.getElementById('afspraak-nk-knop'); if (!knop) return;
@@ -5335,7 +5434,7 @@ sbFetch = async function(method, path, body) {
 };
 
 // --- Versienummer van de app. Bij elke nieuwe versie hier ophogen. ---
-const APP_VERSIE = '163';
+const APP_VERSIE = '164';
 const APP_VERSIE_DATUM = '3 december 2026';
 function toonAppVersie() {
   document.querySelectorAll('.app-versie').forEach(el => { el.textContent = APP_VERSIE; });
@@ -6215,6 +6314,7 @@ function agendaEventHtml(e) {
     if (e.adres) extraRegels.push('<a href="'+escapeHtml(pvRouteUrl(e.adres))+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:inherit;" title="Route in Google Maps">📍 '+escapeHtml(e.adres)+'</a>');
     if (e.telefoon) extraRegels.push('📞 <a href="tel:'+escapeHtml(String(e.telefoon).replace(/[^0-9+]/g,''))+'" onclick="event.stopPropagation()" style="color:inherit;">'+escapeHtml(e.telefoon)+'</a>');
     if (e.email) extraRegels.push('✉ <a href="mailto:'+escapeHtml(e.email)+'" onclick="event.stopPropagation()" style="color:inherit;">'+escapeHtml(e.email)+'</a>');
+    if (e._metBezoek) extraRegels.push('<a href="#" onclick="event.preventDefault();event.stopPropagation();laadKlant(\''+escapeHtml(String(e._metBezoek))+'\')" style="color:inherit;font-weight:600;" title="Opmeting van deze klant openen">📋 Opmeting</a>');
     return '<div class="agenda-event" data-afspraak="'+e.id+'" data-ev="'+escapeHtml(agendaEvSleutel(e))+'" onclick="openAfspraakForm('+e.id+(e.herhaal ? ",'"+e.datum+"'" : '')+')">'
       + '<span class="bolletje" style="background:'+agendaKleur(e)+';"></span>'
       + '<div class="info"><div class="titel">'+escapeHtml(e.label)+'</div>'
@@ -6439,6 +6539,7 @@ function agendaBlokHtml(e, roosterStart) {
   const hoogte = Math.max((e._eind - e._begin)*AGENDA_PX_PER_MIN - 2, 20);
   const onderschrift = [e.label, e.klantNaam, e.leggerNaam ? 'Legger: '+e.leggerNaam : ''].filter(Boolean).join(' · ');
   return '<div class="dagrooster-event"'+(e.bron === 'afspraak' ? ' data-afspraak="'+e.id+'"' : '')+' data-ev="'+escapeHtml(agendaEvSleutel(e))+'" style="top:'+top+'px;height:'+hoogte+'px;left:calc('+links+'% + 1px);width:calc('+breedte+'% - 3px);background:'+achtergrond+';border-left-color:'+kleur+';" onclick="'+klik+'">'
+    + (e._metBezoek ? '<a class="dagrooster-opm" href="#" onclick="event.preventDefault();event.stopPropagation();laadKlant(\''+escapeHtml(String(e._metBezoek))+'\')" title="Opmeting van deze klant openen">📋</a>' : '')
     + (agendaEventAdres(e) ? '<a class="dagrooster-route" href="'+escapeHtml(pvRouteUrl(agendaEventAdres(e)))+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Route naar '+escapeHtml(agendaEventAdres(e))+'">📍</a>' : '')
     + '<div class="diklabel">'+escapeHtml(tijdTekst)+'</div>'
     + '<div class="subtitel">'+escapeHtml(onderschrift)+'</div>'
@@ -6710,6 +6811,7 @@ async function opslaanAfspraak() {
     sluitAfspraakForm();
     springNaarAfspraak(afspraakBewerkId || nieuwId, data.datum);
     toast('Afspraak opgeslagen!');
+    setTimeout(() => { afspraakBezoekGelijktrekken(data); }, 300);
   } catch(e) {
     toast('Fout: '+e.message, 4000);
   }
