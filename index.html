@@ -330,6 +330,9 @@ html.venster-open, html.venster-open body{ overflow:hidden; }
 .wk-recent-kaart.nieuw b{ color:var(--accent-dark); }
 .wk-recent-kaart.actief{ border-color:var(--accent); box-shadow:0 0 0 2px var(--accent) inset; }
 [data-theme="dark"] .wk-recent-kaart, [data-theme="dark"] .wk-recent-pijlen button{ border-color:#3A4552; }
+.wk-lijst-hint{ background:#fff6e0; color:#7a4a00; border-radius:8px; padding:8px 12px; font-size:13px; margin-bottom:8px; }
+.wk-lijst-hint a{ color:var(--accent-dark); font-weight:700; }
+[data-theme="dark"] .wk-lijst-hint{ background:#3a3020; color:#f1d39a; }
 .offline-balk.bezig{ background:#2563A8; }
 .offline-balk.fout{ background:#B3261E; }
 .offline-balk button{ background:rgba(255,255,255,.2); color:#fff; border:1px solid rgba(255,255,255,.5); border-radius:6px; padding:2px 8px; font:inherit; font-size:12px; cursor:pointer; margin:2px 2px 0; }
@@ -396,7 +399,9 @@ html.venster-open, html.venster-open body{ overflow:hidden; }
 @media (min-width: 900px){ .winkel-grid{ grid-template-columns:repeat(3, minmax(0,1fr)); } }
 .winkel-acties{ position:sticky; bottom:0; display:flex; gap:8px; align-items:center; padding:12px 0 16px; background:var(--paper); box-shadow:0 -10px 14px -6px var(--paper); z-index:5; }
 .winkel-acties .btn{ flex:0 0 auto; }
-@media (max-width: 600px){ .winkel-acties .wk-lang{ display:none; } .winkel-acties .wk-annuleer{ display:none; } }
+@media (max-width: 600px){ .winkel-acties .wk-lang{ display:none; } .winkel-acties .wk-annuleer{ display:none; } .winkel-acties{ gap:6px; } .winkel-acties .btn{ padding-left:10px; padding-right:10px; } }
+.winkel-acties .btn{ white-space:nowrap; }
+@media (max-width: 380px){ .winkel-acties .btn{ font-size:13px; padding-left:8px; padding-right:8px; } }
 .wk-chips{ display:flex; flex-wrap:wrap; gap:6px; }
 .wk-chip{ border:1px solid #d9d9d9; background:#fff; border-radius:999px; padding:8px 13px; font-size:14px; cursor:pointer; font-family:inherit; color:inherit; min-height:38px; }
 .wk-chip.aan{ background:var(--accent); border-color:var(--accent); color:#fff; }
@@ -940,6 +945,7 @@ html.venster-open, html.venster-open body{ overflow:hidden; }
     <button type="button" class="btn" onclick="kopieerVoorMoneybird()" title="Kopieer klant + offerte-indicatie als tekst">📋<span class="wk-lang">&nbsp;Kopieer tekst</span></button>
     <span style="flex:1;"></span>
     <button type="button" class="btn wk-annuleer" onclick="sluitWinkelbezoek()">Annuleren</button>
+    <button type="button" class="btn" id="wk-naar-opmeting" onclick="wkNaarOpmeting()" title="Klant toevoegen aan de opmetingen en de opmeting openen">➜&nbsp;<span class="wk-lang">Naar&nbsp;</span>Opmeting</button>
     <button type="button" class="btn btn-primary" id="wk-opslaan" onclick="opslaanWinkelbezoek()">Opslaan</button>
   </div>
 </div>
@@ -4961,6 +4967,92 @@ openWinkelbezoek = async function (klantId, opties) {
   renderWkRecent();
 };
 
+// ---------- Winkelbezoek → opmeting ----------
+// Een klant uit de winkel staat pas in de klantenlijst/opmetingen na "➜ Naar opmeting".
+let wkNaarOpmetingStand = null;
+function wkWinkelData(k) { try { return k && k.winkelbezoek ? (typeof k.winkelbezoek === 'string' ? JSON.parse(k.winkelbezoek) : k.winkelbezoek) : null; } catch (e) { return null; } }
+function wkAlleenWinkel(k) {
+  if (!k || k.klus_status !== 'winkel') return false;
+  const w = wkWinkelData(k);
+  return !!w && !w.naar_opmeting;
+}
+function wkUpdateNaarOpmetingKnop() {
+  const knop = document.getElementById('wk-naar-opmeting'); if (!knop) return;
+  knop.innerHTML = '➜&nbsp;<span class="wk-lang">' + (wkNaarOpmetingStand ? 'Open&nbsp;' : 'Naar&nbsp;') + '</span>Opmeting';
+}
+function wkKlantenlijstHint(q, type) {
+  const lijst = document.getElementById('klanten-lijst'); if (!lijst || type === '__st_winkel') return;
+  const open = (klantenData || []).filter(wkAlleenWinkel);
+  if (!open.length) return;
+  const treffers = q ? open.filter(k => (((k.voornaam || '') + ' ' + (k.achternaam || '')) + ' ' + (k.plaats || '')).toLowerCase().indexOf(q) >= 0) : [];
+  const div = document.createElement('div');
+  div.className = 'wk-lijst-hint';
+  div.innerHTML = treffers.length
+    ? '🏬 Gevonden in winkelbezoeken (nog niet naar opmeting): ' + treffers.slice(0, 5).map(k => '<a href="#" onclick="event.preventDefault();openWinkelbezoek(\'' + escapeHtml(String(k.id)) + '\')">' + escapeHtml(((k.voornaam || '') + ' ' + (k.achternaam || '')).trim() || 'zonder naam') + '</a>').join(', ')
+    : '🏬 ' + open.length + ' open winkelbezoek' + (open.length === 1 ? '' : 'en') + ' staa' + (open.length === 1 ? 't' : 'n') + ' niet in deze lijst. <a href="#" onclick="event.preventDefault();openWinkelbezoek()">Naar winkelbezoek</a>';
+  lijst.insertBefore(div, lijst.firstChild);
+}
+// Wensen uit het winkelbezoek omzetten naar velden van de opmeting (alleen lege velden invullen)
+function wkOpmetingVelden(w, k) {
+  const d = {};
+  const leeg = v => v == null || String(v).trim() === '' || v === '-';
+  const opmetingTypes = ['Laminaat', 'Duoplank', 'Lamelparket', 'Tapis', 'Vloerdelen', 'Bourgogne', 'PVC'];
+  if (leeg(k.type_vloer) && opmetingTypes.indexOf(w.type) >= 0) d.type_vloer = w.type;
+  if (leeg(k.houtsoort) && w.houtsoort) d.houtsoort = w.houtsoort;
+  if (leeg(k.patroon) && (w.patroon || []).length) d.patroon = w.patroon.join(', ');
+  if (leeg(k.afwerking) && (w.afwerking || []).length) d.afwerking = w.afwerking.map(a => a === 'Olie' ? 'Overige: Olie' : a).join(', ');
+  const ruimteMap = { 'Woonkamer': 'Woonkamer', 'Keuken': 'Keuken', 'Hal': 'Gang', 'Gang': 'Gang' };
+  const ruimtes = (w.ruimtes || []);
+  const vinkjes = ruimtes.map(r => ruimteMap[r.naam]).filter((x, i, a) => x && a.indexOf(x) === i);
+  if (leeg(k.ruimte) && vinkjes.length) d.ruimte = vinkjes.join(', ');
+  if (leeg(k.vloerverwarming) && (w.praktisch || []).indexOf('Vloerverwarming') >= 0) d.vloerverwarming = 'Ja';
+  const pl = w.plinten || {};
+  const plType = pl.type != null ? pl.type : [(pl.soort || []).join(' + '), pl.details].filter(Boolean).join(', ');
+  if (leeg(k.plinten_type) && plType) d.plinten_type = plType;
+  if (leeg(k.plinten_hoogte) && pl.hoogte) d.plinten_hoogte = pl.hoogte;
+  if (leeg(k.plinten_dikte) && pl.dikte) d.plinten_dikte = pl.dikte;
+  if (leeg(k.plinten_kleur) && pl.kleur) d.plinten_kleur = pl.kleur;
+  const bijz = [w.type === 'Renovatie' ? 'Renovatie' : '', w.monster ? 'Monster/kleur: ' + w.monster : ''].filter(Boolean).join(' · ');
+  if (bijz && leeg(k.bijzonderheden_vloer)) d.bijzonderheden_vloer = bijz;
+  // Alles wat geen eigen veld heeft, als notitie
+  const fmtM2 = x => x ? 'ca. ' + String(x).replace('.', ',') + ' m²' : '';
+  const regels = [];
+  if (ruimtes.length) regels.push('Ruimtes: ' + ruimtes.map(r => (r.naam || 'Ruimte') + (r.m2 ? ' ' + fmtM2(r.m2) : '')).join(', ') + (w.geschat_m2 ? ' (totaal ' + fmtM2(w.geschat_m2) + ')' : ''));
+  if (pl.meter) regels.push('Plinten: ca. ' + String(pl.meter).replace('.', ',') + ' m');
+  const prakt = (w.praktisch || []).filter(x => x !== 'Vloerverwarming');
+  if (prakt.length || w.ondergrond) regels.push('Praktisch: ' + [prakt.join(', '), w.ondergrond ? 'ondergrond ' + w.ondergrond : ''].filter(Boolean).join(' · '));
+  if (w.planning || w.klaar_datum || w.budget) regels.push('Planning: ' + [w.planning, w.klaar_datum, w.budget ? 'budget ' + w.budget : ''].filter(Boolean).join(' · '));
+  if (w.notities) regels.push('Notities: ' + w.notities);
+  if (regels.length && String(k.notities || '').indexOf('Uit winkelbezoek') < 0) {
+    const blok = 'Uit winkelbezoek' + (w.datum ? ' (' + w.datum.split('-').reverse().join('-') + ')' : '') + ':\n' + regels.join('\n');
+    d.notities = k.notities ? k.notities + '\n\n' + blok : blok;
+  }
+  return d;
+}
+async function wkNaarOpmeting() {
+  const knop = document.getElementById('wk-naar-opmeting');
+  const eersteKeer = !wkNaarOpmetingStand;
+  if (eersteKeer) wkNaarOpmetingStand = new Date().toISOString();
+  knop.disabled = true;
+  try {
+    const id = await opslaanWinkelbezoek(true);
+    if (!id || id === true) { if (eersteKeer) wkNaarOpmetingStand = null; return; }
+    wkConceptWis();
+    if (eersteKeer) {
+      try {
+        const rij = (await sbFetch('GET', 'klanten?id=eq.' + encodeURIComponent(id) + '&select=*'))[0] || {};
+        const w = wkWinkelData(rij) || wkVerzamel();
+        const velden = wkOpmetingVelden(w, rij);
+        if (Object.keys(velden).length) await sbFetch('PATCH', 'klanten?id=eq.' + encodeURIComponent(id), velden);
+      } catch (e) { toast('Overnemen van de wensen gedeeltelijk mislukt: ' + e.message, 5000); }
+    }
+    try { await laadKlanten(); } catch (e) {}
+    await laadKlant(id);
+    switchTab('naw');
+    toast(eersteKeer ? 'Klant toegevoegd aan de opmetingen — wensen uit de winkel zijn overgenomen' : 'Opmeting geopend', 4000);
+  } finally { knop.disabled = false; wkUpdateNaarOpmetingKnop(); }
+}
+
 // --- Afspraak: ingevulde NAW-gegevens overnemen als nieuwe klant ---
 function updateAfspraakNkKnop() {
   const knop = document.getElementById('afspraak-nk-knop'); if (!knop) return;
@@ -5206,7 +5298,7 @@ sbFetch = async function(method, path, body) {
 };
 
 // --- Versienummer van de app. Bij elke nieuwe versie hier ophogen. ---
-const APP_VERSIE = '161';
+const APP_VERSIE = '162';
 const APP_VERSIE_DATUM = '3 december 2026';
 function toonAppVersie() {
   document.querySelectorAll('.app-versie').forEach(el => { el.textContent = APP_VERSIE; });
@@ -5329,6 +5421,7 @@ function wkOntkoppel() {
   document.getElementById('wk-zoek-veld').style.display = '';
 }
 function wkLeegFormulier() {
+  wkNaarOpmetingStand = null; wkUpdateNaarOpmetingKnop();
   ['wk-voornaam','wk-achternaam','wk-tel','wk-email','wk-straat','wk-huisnr','wk-postcode','wk-plaats','wk-houtsoort','wk-monster','wk-notities','wk-budget','wk-klaar-datum','wk-zoek','wk-plint-meter','wk-plint-type','wk-plint-kleur','wk-plint-hoogte','wk-plint-dikte'].forEach(id => sv(id, ''));
   sv('wk-ondergrond', ''); sv('wk-planning', ''); document.getElementById('wk-datum-veld').style.display = 'none';
   ['wk-stap','wk-praktisch','wk-type','wk-patroon','wk-afwerking'].forEach(id => wkZetChips(id, []));
@@ -5338,6 +5431,7 @@ function wkLeegFormulier() {
   document.getElementById('wk-zoek-resultaten').style.display = 'none';
 }
 function wkVulFormulier(w) {
+  wkNaarOpmetingStand = (w && w.naar_opmeting) || null; wkUpdateNaarOpmetingKnop();
   if (!w) return;
   wkZetChips('wk-stap', w.volgende_stap); wkZetChips('wk-praktisch', w.praktisch); wkZetChips('wk-type', w.type); wkZetChips('wk-patroon', w.patroon); wkZetChips('wk-afwerking', w.afwerking);
   sv('wk-ondergrond', w.ondergrond||''); sv('wk-planning', w.planning||''); sv('wk-klaar-datum', w.klaar_datum||''); sv('wk-budget', w.budget||'');
@@ -5360,6 +5454,7 @@ function wkPlintTekst(w) {
 function wkVerzamel() {
   return {
     opgeslagen: new Date().toISOString(),
+    naar_opmeting: wkNaarOpmetingStand || null,
     datum: (klusWinkelBewerkDatum || vandaagStr()),
     door: (typeof huidigeGebruikerData !== 'undefined' && huidigeGebruikerData && huidigeGebruikerData.naam) || '',
     volgende_stap: wkChipWaarden('wk-stap')[0] || '',
@@ -5409,6 +5504,10 @@ async function opslaanWinkelbezoek(blijf) {
   if (!contact.voornaam && !contact.achternaam && !contact.telefoon && !contact.email) { toast('Vul minstens een naam, telefoonnummer of e-mailadres in', 3000); return; }
   if (contact.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email)) { toast('Dit e-mailadres lijkt niet te kloppen', 3000); return; }
   const winkel = wkVerzamel();
+  if (!winkel.naar_opmeting && wkKlantId) {
+    const b = (klantenData || []).find(k => String(k.id) === String(wkKlantId));
+    if (b && !wkAlleenWinkel(b)) winkel.naar_opmeting = 'bestaande klant';
+  }
   const knop = document.getElementById('wk-opslaan'); knop.disabled = true;
   try {
     let id = wkKlantId;
@@ -5423,12 +5522,14 @@ async function opslaanWinkelbezoek(blijf) {
       const data = { ...contact, winkelbezoek: JSON.stringify(winkel), klus_status: 'winkel' };
       const res = await sbFetch('POST', 'klanten', data);
       id = res && res[0] ? res[0].id : null;
+      // Vanaf nu hoort dit winkelbezoek bij deze klant (volgende keer opslaan = bijwerken, geen tweede klant)
+      if (id) { wkKlantId = id; wkBewerkKlantId = id; }
     }
     wkGewijzigd = false;
     wkConceptWis();
     toast('Winkelbezoek opgeslagen');
     try { await laadKlanten(); } catch(e) {}
-    if (blijf) return true;
+    if (blijf) return id || true;
     if (huidigId && id && String(huidigId) === String(id)) { await laadKlant(id); switchTab('naw'); }
     else switchTab('start');
   } catch(e) {
@@ -5633,7 +5734,7 @@ renderOverzicht = function() {
     let w = null; try { w = k.winkelbezoek ? JSON.parse(k.winkelbezoek) : null; } catch(e) {}
     const naam = ((k.voornaam||'')+' '+(k.achternaam||'')).trim() || '(geen naam)';
     const sub = [w && w.volgende_stap, w && w.geschat_m2 ? 'ca. '+String(w.geschat_m2).replace('.', ',')+' m²' : '', k.plaats, w && w.planning].filter(Boolean).join(' · ');
-    return '<div class="data-rij" style="cursor:pointer;flex-direction:column;align-items:flex-start;gap:2px;" onclick="laadKlant(\''+k.id+'\')"><div class="naam" style="white-space:normal;width:100%;">'+escapeHtml(naam)+klusStatusLabel(k.klus_status)+'</div>'
+    return '<div class="data-rij" style="cursor:pointer;flex-direction:column;align-items:flex-start;gap:2px;" onclick="'+(wkAlleenWinkel(k) ? 'openWinkelbezoek' : 'laadKlant')+'(\''+k.id+'\')"><div class="naam" style="white-space:normal;width:100%;">'+escapeHtml(naam)+(wkAlleenWinkel(k) ? ' <small style="color:#888;">· winkelbezoek</small>' : '')+klusStatusLabel(k.klus_status)+'</div>'
       + (sub ? '<div class="maat" style="text-align:left;min-width:0;width:100%;color:#888;">'+escapeHtml(sub)+'</div>' : '') + '</div>';
   }).join('') : '<div class="ov-leeg">Geen klanten uit de winkel die nog ingemeten moeten worden.</div>';
 };
@@ -7185,13 +7286,15 @@ async function laadKlanten() {
 function filterKlanten() {
   const q = gv('klanten-zoek').toLowerCase();
   const type = gv('klanten-type');
-  const opType = !type ? klantenData : klantenData.filter(k => type.startsWith('__st_') ? (k.klus_status || '') === type.slice(5) : type === '__geen' ? !k.opdracht : k.opdracht === type);
+  const zichtbaar = type === '__st_winkel' ? klantenData : klantenData.filter(k => !wkAlleenWinkel(k));
+  const opType = !type ? zichtbaar : zichtbaar.filter(k => type.startsWith('__st_') ? (k.klus_status || '') === type.slice(5) : type === '__geen' ? !k.opdracht : k.opdracht === type);
   const gefilterd = !q ? opType : opType.filter(k => {
     const naam = ((k.voornaam||'')+' '+(k.achternaam||'')).toLowerCase();
     const adres = [k.straat, k.huisnummer, k.postcode, k.plaats].filter(Boolean).join(' ').toLowerCase();
     return naam.includes(q) || adres.includes(q) || String(k.schade_dossiernummer||'').toLowerCase().includes(q) || String(k.opdracht||'').toLowerCase().includes(q) || String(k.contactpersonen||'').toLowerCase().includes(q);
   });
   renderKlantenLijst(sorteerKlanten(gefilterd), q);
+  wkKlantenlijstHint(q, type);
 }
 
 function setSortering(veld) {
