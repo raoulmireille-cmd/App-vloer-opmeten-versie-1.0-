@@ -333,6 +333,10 @@ html.venster-open, html.venster-open body{ overflow:hidden; }
 .wk-lijst-hint{ background:#fff6e0; color:#7a4a00; border-radius:8px; padding:8px 12px; font-size:13px; margin-bottom:8px; }
 .wk-lijst-hint a{ color:var(--accent-dark); font-weight:700; }
 [data-theme="dark"] .wk-lijst-hint{ background:#3a3020; color:#f1d39a; }
+.afspraak-route-rij{ display:flex; justify-content:flex-end; margin:-2px 0 10px; }
+.dagrooster-route{ position:absolute; top:2px; right:3px; font-size:13px; line-height:1; text-decoration:none; padding:2px; border-radius:4px; background:rgba(255,255,255,.7); z-index:1; }
+.dagrooster-route:hover{ background:#fff; }
+[data-theme="dark"] .dagrooster-route{ background:rgba(0,0,0,.35); }
 .offline-balk.bezig{ background:#2563A8; }
 .offline-balk.fout{ background:#B3261E; }
 .offline-balk button{ background:rgba(255,255,255,.2); color:#fff; border:1px solid rgba(255,255,255,.5); border-radius:6px; padding:2px 8px; font:inherit; font-size:12px; cursor:pointer; margin:2px 2px 0; }
@@ -2071,6 +2075,7 @@ html.venster-open, html.venster-open body{ overflow:hidden; }
       <div class="field"><label>Postcode</label><input type="text" id="afspraak-postcode" placeholder="1234 AB" autocomplete="off" onblur="postcodeAanvullen()" /></div>
       <div class="field"><label>Plaats</label><input type="text" id="afspraak-plaats" placeholder="Gouda" /></div>
     </div>
+    <div class="afspraak-route-rij"><a id="afspraak-route" class="btn afspraak-bel uit" href="#" target="_blank" rel="noopener" onclick="if(this.classList.contains('uit')){event.preventDefault();}" title="Route in Google Maps">📍 Route in Google Maps</a></div>
     <input type="hidden" id="afspraak-adres" />
     <div class="field" style="margin-bottom:10px;"><label>Telefoonnummer (optioneel)</label>
       <div style="display:flex;gap:6px;">
@@ -5053,6 +5058,38 @@ async function wkNaarOpmeting() {
   } finally { knop.disabled = false; wkUpdateNaarOpmetingKnop(); }
 }
 
+// ---------- Route in Google Maps ----------
+function pvRouteUrl(adres) { return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(String(adres || '').trim()); }
+// Adres van een agenda-item: eigen adres van de afspraak, anders dat van de gekoppelde klant
+function agendaEventAdres(e) {
+  if (e.adres) return e.adres;
+  const id = e.klantId;
+  if (!id) return '';
+  const k = (klantenData || []).find(x => String(x.id) === String(id));
+  return k ? klantAdresTekst(k) : '';
+}
+function updateAfspraakRoute() {
+  const knop = document.getElementById('afspraak-route'); if (!knop) return;
+  let adres = afspraakAdresTekst();
+  if (!adres && gv('afspraak-klant')) { const k = (klantenData || []).find(x => String(x.id) === String(gv('afspraak-klant'))); adres = k ? klantAdresTekst(k) : ''; }
+  const heeft = adres.replace(/[\s,]/g, '').length >= 4;
+  knop.classList.toggle('uit', !heeft);
+  knop.setAttribute('href', heeft ? pvRouteUrl(adres) : '#');
+}
+['zetAfspraakAdres', 'kiesAdresSuggestie', 'afspraakKlantGewijzigd', 'nieuweAfspraak', 'openAfspraakForm', 'postcodeAanvullen', 'kiesAfspraakKlant'].forEach(naam => {
+  const orig = window[naam];
+  if (typeof orig !== 'function') return;
+  window[naam] = function () {
+    const r = orig.apply(this, arguments);
+    if (r && typeof r.then === 'function') r.then(updateAfspraakRoute, updateAfspraakRoute); else setTimeout(updateAfspraakRoute, 0);
+    return r;
+  };
+});
+(function () {
+  function start() { ['afspraak-straat', 'afspraak-postcode', 'afspraak-plaats'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', updateAfspraakRoute); }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
 // --- Afspraak: ingevulde NAW-gegevens overnemen als nieuwe klant ---
 function updateAfspraakNkKnop() {
   const knop = document.getElementById('afspraak-nk-knop'); if (!knop) return;
@@ -5298,7 +5335,7 @@ sbFetch = async function(method, path, body) {
 };
 
 // --- Versienummer van de app. Bij elke nieuwe versie hier ophogen. ---
-const APP_VERSIE = '162';
+const APP_VERSIE = '163';
 const APP_VERSIE_DATUM = '3 december 2026';
 function toonAppVersie() {
   document.querySelectorAll('.app-versie').forEach(el => { el.textContent = APP_VERSIE; });
@@ -6175,7 +6212,7 @@ function agendaEventHtml(e) {
   if (e.bron === 'afspraak') {
     const onderschrift = [e.periode || (e.tijd ? e.tijd + (e.eindtijd ? '–' + e.eindtijd : '') : ''), e.klantNaam, e.bezoeker, e.herhaal ? '🔁' : ''].filter(Boolean).join(' · ');
     const extraRegels = [];
-    if (e.adres) extraRegels.push('📍 '+escapeHtml(e.adres));
+    if (e.adres) extraRegels.push('<a href="'+escapeHtml(pvRouteUrl(e.adres))+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:inherit;" title="Route in Google Maps">📍 '+escapeHtml(e.adres)+'</a>');
     if (e.telefoon) extraRegels.push('📞 <a href="tel:'+escapeHtml(String(e.telefoon).replace(/[^0-9+]/g,''))+'" onclick="event.stopPropagation()" style="color:inherit;">'+escapeHtml(e.telefoon)+'</a>');
     if (e.email) extraRegels.push('✉ <a href="mailto:'+escapeHtml(e.email)+'" onclick="event.stopPropagation()" style="color:inherit;">'+escapeHtml(e.email)+'</a>');
     return '<div class="agenda-event" data-afspraak="'+e.id+'" data-ev="'+escapeHtml(agendaEvSleutel(e))+'" onclick="openAfspraakForm('+e.id+(e.herhaal ? ",'"+e.datum+"'" : '')+')">'
@@ -6187,10 +6224,12 @@ function agendaEventHtml(e) {
   }
   const tijdTekst = e.tijd ? (e.tijd + (e.eindtijd ? '–'+e.eindtijd : '')) : '';
   const onderschrift = [tijdTekst, e.klantNaam, e.leggerNaam ? 'Legger: '+e.leggerNaam : ''].filter(Boolean).join(' · ');
+  const kAdres = agendaEventAdres(e);
   return '<div class="agenda-event" data-ev="'+escapeHtml(agendaEvSleutel(e))+'" onclick="laadKlant(\''+e.klantId+'\')">'
     + '<span class="bolletje" style="background:'+agendaKleur(e)+';"></span>'
-    + '<div class="info"><div class="titel">'+escapeHtml(e.label)+'</div><div class="klant">'+escapeHtml(onderschrift)+'</div></div>'
-    + '</div>';
+    + '<div class="info"><div class="titel">'+escapeHtml(e.label)+'</div><div class="klant">'+escapeHtml(onderschrift)+'</div>'
+    + (kAdres ? '<div class="klant"><a href="'+escapeHtml(pvRouteUrl(kAdres))+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:inherit;" title="Route in Google Maps">📍 '+escapeHtml(kAdres)+'</a></div>' : '')
+    + '</div></div>';
 }
 
 function agendaPeriodeTitel() {
@@ -6400,6 +6439,7 @@ function agendaBlokHtml(e, roosterStart) {
   const hoogte = Math.max((e._eind - e._begin)*AGENDA_PX_PER_MIN - 2, 20);
   const onderschrift = [e.label, e.klantNaam, e.leggerNaam ? 'Legger: '+e.leggerNaam : ''].filter(Boolean).join(' · ');
   return '<div class="dagrooster-event"'+(e.bron === 'afspraak' ? ' data-afspraak="'+e.id+'"' : '')+' data-ev="'+escapeHtml(agendaEvSleutel(e))+'" style="top:'+top+'px;height:'+hoogte+'px;left:calc('+links+'% + 1px);width:calc('+breedte+'% - 3px);background:'+achtergrond+';border-left-color:'+kleur+';" onclick="'+klik+'">'
+    + (agendaEventAdres(e) ? '<a class="dagrooster-route" href="'+escapeHtml(pvRouteUrl(agendaEventAdres(e)))+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Route naar '+escapeHtml(agendaEventAdres(e))+'">📍</a>' : '')
     + '<div class="diklabel">'+escapeHtml(tijdTekst)+'</div>'
     + '<div class="subtitel">'+escapeHtml(onderschrift)+'</div>'
     + '</div>';
